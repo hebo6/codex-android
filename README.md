@@ -49,25 +49,7 @@ Codex Android 是基于 Codex app-server 的非官方原生 Android 客户端，
 
 ## 配置服务端
 
-准备一个仅当前用户可读的高强度随机 capability token 文件，例如使用 OpenSSL 生成
-
-```bash
-umask 077
-openssl rand -hex 32 > "$HOME/.codex/app-server-token"
-```
-
-将下面的示例 IP 替换为服务端实际局域网 IP，然后启动 app-server
-
-```bash
-CODEX_LISTEN_IP=192.168.1.100
-
-codex app-server \
-  --listen "ws://${CODEX_LISTEN_IP}:8390" \
-  --ws-auth capability-token \
-  --ws-token-file "$HOME/.codex/app-server-token"
-```
-
-在应用中填写 `ws://192.168.1.100:8390`，并粘贴 token 文件中的原始内容
+参阅 [Ubuntu、Windows 和 macOS 连接指南](docs/connection-guide.md)，按电脑系统配置加密私网与能力令牌，启动 Codex App Server 后，在安卓端测试连接并新建会话。
 
 ## 安全说明
 
