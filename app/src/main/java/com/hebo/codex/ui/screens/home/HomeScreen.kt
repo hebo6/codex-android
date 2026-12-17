@@ -2,6 +2,8 @@
 
 package com.hebo.codex.ui.screens.home
 
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -161,13 +163,17 @@ fun HomeScreen(
             state.projects.firstOrNull()?.path?.let(newTaskViewModel::updateCwd)
         }
     }
-    LaunchedEffect(
-        state.activeServerId,
-        state.models,
-        newTaskState.options.model,
-    ) {
-        state.models.firstOrNull { it.isDefault && !it.hidden }
-            ?.let(newTaskViewModel::applyDefaultModel)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val defaults = remember(context) { context.getSharedPreferences("task_defaults", 0) }
+    val targetId = newTaskState.serverId
+    LaunchedEffect(targetId, state.activeServerId, state.models, newTaskState.cwd, newTaskViewModel) {
+        if (targetId != null && targetId == state.activeServerId) {
+            newTaskViewModel.applyDefaults(
+                targetId, newTaskState.cwd, state.models,
+                defaults.getString("model:$targetId", null),
+                defaults.getString("effort:$targetId", null),
+            )
+        }
     }
     LaunchedEffect(newTaskState.errorMessage) {
         newTaskState.errorMessage?.let { error ->
@@ -188,12 +194,12 @@ fun HomeScreen(
         topBar = {
             if (activeServer == null) {
                 TopAppBar(
-                    title = { Text("新建任务") },
+                    title = { Text(stringResource(R.string.label_new_task)) },
                     navigationIcon = {
                         IconButton(onClick = onToggleNavigation) {
                             Icon(
                                 Icons.Rounded.Menu,
-                                contentDescription = if (navigationOpen) "收起导航" else "打开导航",
+                                contentDescription = if (navigationOpen) appText(R.string.label_close_navigation) else appText(R.string.label_open_navigation),
                             )
                         }
                     },
@@ -201,8 +207,8 @@ fun HomeScreen(
             } else {
                 ConversationFloatingHeader(
                     conversation = null,
-                    newConversationTitle = "新建任务",
-                    newConversationSubtitle = if (newTaskState.cwd.isBlank()) "选择项目" else projectName(newTaskState.cwd),
+                    newConversationTitle = appText(R.string.label_new_task),
+                    newConversationSubtitle = if (newTaskState.cwd.isBlank()) appText(R.string.label_choose_project) else projectName(newTaskState.cwd),
                     rateLimitsState = rateLimitsState,
                     connectionStatus = state.connectionStatuses[activeServer.id] ?: ConnectionStatus.Disconnected,
                     onReconnect = { viewModel.reconnectServer(activeServer.id) },
@@ -227,7 +233,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("请从侧边栏选择服务器")
+                Text(stringResource(R.string.label_choose_a_server_in_the_sidebar))
             }
 
             else -> NewTaskContent(
@@ -240,7 +246,11 @@ fun HomeScreen(
                 serverName = activeServer.name,
                 message = newTaskState.message,
                 attachments = newTaskState.attachments,
-                modelLabel = composerModelLabel(newTaskState.options.model, null, state.models),
+                modelLabel = composerModelLabel(
+                    newTaskState.options.model,
+                    newTaskState.options.reasoningEffort ?: appText(R.string.effort_auto),
+                    state.models,
+                ),
                 cwd = newTaskState.cwd,
                 projects = state.recentProjects,
                 projectSelectionKey = activeServer.id,
@@ -306,6 +316,12 @@ fun HomeScreen(
             models = state.models,
             onDismiss = { showOptions = false },
             onSave = {
+                if (targetId != null) {
+                    defaults.edit()
+                        .putString("model:$targetId", it.model)
+                        .putString("effort:$targetId", it.reasoningEffort)
+                        .apply()
+                }
                 newTaskViewModel.updateOptions(it)
                 showOptions = false
             },
@@ -370,10 +386,10 @@ private fun NewTaskContent(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("今天想处理什么？", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.label_what_would_you_like_to_do), style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "选择项目并描述任务，Codex 会立即开始处理",
+                    appText(R.string.label_choose_a_project_and_describe_your_task_to_get),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -420,9 +436,9 @@ private fun NewTaskContent(
                 isSending = isCreating,
                 sendEnabled = cwd.isNotBlank() && connectionStatus is ConnectionStatus.Connected,
                 placeholder = if (connectionStatus is ConnectionStatus.Connected) {
-                    "描述要完成的任务……"
+                    appText(R.string.label_describe_your_task)
                 } else {
-                    "服务器已断开"
+                    appText(R.string.label_server_disconnected)
                 },
                 commands = NewTaskComposerCommands,
                 onLoadResources = onLoadResources,
@@ -489,20 +505,20 @@ private fun ProjectSelector(
                 Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(
-                        if (cwd.isBlank()) "选择项目" else projectName(cwd),
+                        if (cwd.isBlank()) appText(R.string.label_choose_project) else projectName(cwd),
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (cwd.isBlank()) "选择最近项目或输入服务端路径" else cwd,
+                        if (cwd.isBlank()) appText(R.string.label_choose_a_recent_project_or_enter_a_server_path) else cwd,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Icon(Icons.Rounded.ExpandMore, contentDescription = "选择项目")
+                Icon(Icons.Rounded.ExpandMore, contentDescription = stringResource(R.string.label_choose_project))
             }
         }
         ExposedDropdownMenu(
@@ -526,14 +542,14 @@ private fun ProjectSelector(
                         }
                     },
                     trailingIcon = {
-                        if (cwd == project.path) Icon(Icons.Rounded.Check, contentDescription = "已选择")
+                        if (cwd == project.path) Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.label_selected))
                     },
                     onClick = { onSelect(project.path) },
                 )
             }
             if (canLoadMoreProjects) {
                 DropdownMenuItem(
-                    text = { Text("加载更多项目") },
+                    text = { Text(stringResource(R.string.label_load_more_projects)) },
                     trailingIcon = {
                         if (isLoadingMoreProjects) {
                             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -551,7 +567,7 @@ private fun ProjectSelector(
             }
             if (projects.isNotEmpty() || canLoadMoreProjects) HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("输入其他服务端路径") },
+                text = { Text(stringResource(R.string.label_enter_another_server_path)) },
                 leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 onClick = onSelectCustomPath,
             )
@@ -568,23 +584,23 @@ private fun CustomProjectPathDialog(
     var path by rememberSaveable(currentPath) { mutableStateOf(currentPath) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择其他项目") },
+        title = { Text(stringResource(R.string.label_choose_another_project)) },
         text = {
             OutlinedTextField(
                 value = path,
                 onValueChange = { path = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("服务端项目路径") },
+                label = { Text(stringResource(R.string.label_project_path_on_server)) },
                 placeholder = { Text("/home/user/project") },
                 singleLine = true,
             )
         },
         confirmButton = {
             Button(onClick = { onConfirm(path.trim()) }, enabled = path.isNotBlank()) {
-                Text("选择")
+                Text(stringResource(R.string.label_select))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -596,17 +612,23 @@ private fun ThreadOptionsSheet(
     onSave: (ThreadOptions) -> Unit,
 ) {
     val selectableModels = models.filterNot(ModelOption::hidden)
-    var modelId by remember(value) { mutableStateOf(value.model) }
-    var modelProvider by remember(value) { mutableStateOf(value.modelProvider.orEmpty()) }
-    var serviceTier by remember(value) { mutableStateOf(value.serviceTier.orEmpty()) }
-    var sandbox by remember(value) { mutableStateOf(value.sandboxMode) }
-    var approval by remember(value) { mutableStateOf(value.approvalPolicy) }
-    var approvalReviewer by remember(value) { mutableStateOf(value.approvalsReviewer) }
-    var personality by remember(value) { mutableStateOf(value.personality) }
-    var ephemeral by remember(value) { mutableStateOf(value.ephemeral) }
-    var baseInstructions by remember(value) { mutableStateOf(value.baseInstructions.orEmpty()) }
-    var developerInstructions by remember(value) { mutableStateOf(value.developerInstructions.orEmpty()) }
-    var configJson by remember(value) { mutableStateOf(value.configJson.orEmpty()) }
+    // Defaults can arrive while the sheet is open. Keep the model and effort together
+    // once either is edited, and let untouched fields receive their own defaults.
+    var modelEdit by remember { mutableStateOf<ThreadOptions?>(null) }
+    val modelOptions = modelEdit ?: value
+    val modelId = modelOptions.model
+    val effort = modelOptions.reasoningEffort
+    var tierEdit by remember { mutableStateOf<String?>(null) }
+    val serviceTier = tierEdit ?: value.serviceTier.orEmpty()
+    var modelProvider by remember { mutableStateOf(value.modelProvider.orEmpty()) }
+    var sandbox by remember { mutableStateOf(value.sandboxMode) }
+    var approval by remember { mutableStateOf(value.approvalPolicy) }
+    var approvalReviewer by remember { mutableStateOf(value.approvalsReviewer) }
+    var personality by remember { mutableStateOf(value.personality) }
+    var ephemeral by remember { mutableStateOf(value.ephemeral) }
+    var baseInstructions by remember { mutableStateOf(value.baseInstructions.orEmpty()) }
+    var developerInstructions by remember { mutableStateOf(value.developerInstructions.orEmpty()) }
+    var configJson by remember { mutableStateOf(value.configJson.orEmpty()) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
     val selectedModel = selectableModels.firstOrNull { it.model == modelId }
 
@@ -620,20 +642,22 @@ private fun ThreadOptionsSheet(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("任务选项", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.label_task_options), style = MaterialTheme.typography.titleLarge)
             Text(
-                "未修改的选项将沿用服务器默认值",
+                appText(R.string.task_preferences),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (selectableModels.isNotEmpty()) {
-                Text("模型", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_model), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = selectableModels,
                     selected = selectedModel,
                     label = { it.displayName },
                     onSelect = { model ->
-                        modelId = model.model
-                        serviceTier = model.defaultServiceTier.orEmpty()
+                        if (model.model != modelId) {
+                            modelEdit = ThreadOptions(model = model.model)
+                            tierEdit = model.defaultServiceTier.orEmpty()
+                        }
                     },
                 )
                 selectedModel?.description?.takeIf(String::isNotBlank)?.let { description ->
@@ -644,36 +668,45 @@ private fun ThreadOptionsSheet(
                     )
                 }
             }
+            selectedModel?.reasoningEfforts?.takeIf { it.isNotEmpty() }?.let { efforts ->
+                Text(stringResource(R.string.label_reasoning_effort), style = MaterialTheme.typography.labelLarge)
+                OptionChipRow(
+                    values = listOf<String?>(null) + efforts.map { it.value },
+                    selected = effort,
+                    label = { it ?: appText(R.string.label_default) },
+                    onSelect = { modelEdit = ThreadOptions(model = modelId, reasoningEffort = it) },
+                )
+            }
             HorizontalDivider(Modifier.padding(top = 4.dp))
             TextButton(
                 onClick = { showAdvanced = !showAdvanced },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (showAdvanced) "收起高级设置" else "高级设置")
+                Text(if (showAdvanced) appText(R.string.label_hide_advanced_settings) else appText(R.string.label_advanced_settings))
             }
             if (showAdvanced) {
                 OutlinedTextField(
                     value = modelId.orEmpty(),
-                    onValueChange = { modelId = it.ifBlank { null } },
+                    onValueChange = { modelEdit = ThreadOptions(model = it.ifBlank { null }) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("模型 ID，可留空") },
+                    label = { Text(stringResource(R.string.label_model_id_optional)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = modelProvider,
                     onValueChange = { modelProvider = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("模型提供方，可留空") },
+                    label = { Text(stringResource(R.string.label_model_provider_optional)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = serviceTier,
-                    onValueChange = { serviceTier = it },
+                    onValueChange = { tierEdit = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("服务层级，可留空") },
+                    label = { Text(stringResource(R.string.label_service_tier_optional)) },
                     singleLine = true,
                 )
-                Text("沙箱", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_sandbox), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = listOf(
                         null,
@@ -692,7 +725,7 @@ private fun ThreadOptionsSheet(
                         critical = it == SandboxMode.DANGER_FULL_ACCESS,
                     )
                 }
-                Text("审批", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_approval), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = listOf(null, ApprovalPolicy.UNTRUSTED, ApprovalPolicy.ON_REQUEST, ApprovalPolicy.NEVER),
                     selected = approval,
@@ -702,7 +735,7 @@ private fun ThreadOptionsSheet(
                 )
                 approval?.let { SettingDescription(stringResource(it.displayDescriptionRes)) }
                 if (selectedModel?.supportsPersonality == true) {
-                    Text("人格", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.label_personality), style = MaterialTheme.typography.labelLarge)
                     OptionChipRow(
                         values = listOf(null, Personality.FRIENDLY, Personality.PRAGMATIC, Personality.NONE),
                         selected = personality,
@@ -711,7 +744,7 @@ private fun ThreadOptionsSheet(
                         onSelect = { personality = it },
                     )
                 }
-                Text("审批者", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_reviewer), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = listOf<ApprovalReviewer?>(null) + ApprovalReviewer.entries,
                     selected = approvalReviewer,
@@ -724,25 +757,25 @@ private fun ThreadOptionsSheet(
                     value = baseInstructions,
                     onValueChange = { baseInstructions = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("基础指令，可留空") },
+                    label = { Text(stringResource(R.string.label_base_instructions_optional)) },
                     minLines = 2,
                 )
                 OutlinedTextField(
                     value = developerInstructions,
                     onValueChange = { developerInstructions = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("开发者指令，可留空") },
+                    label = { Text(stringResource(R.string.label_developer_instructions_optional)) },
                     minLines = 2,
                 )
                 OutlinedTextField(
                     value = configJson,
                     onValueChange = { configJson = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("线程配置 JSON 对象，可留空") },
+                    label = { Text(stringResource(R.string.label_thread_configuration_json_optional)) },
                     minLines = 3,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("临时会话，不写入磁盘", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.label_temporary_conversation_not_saved_to_disk), modifier = Modifier.weight(1f))
                     Switch(checked = ephemeral, onCheckedChange = { ephemeral = it })
                 }
             }
@@ -750,7 +783,10 @@ private fun ThreadOptionsSheet(
                 onClick = {
                     onSave(
                         ThreadOptions(
-                            model = modelId,
+                            model = modelId?.trim()?.ifBlank { null },
+                            reasoningEffort = modelId?.trim()?.takeIf { it.isNotBlank() }?.let { id ->
+                                resolveTaskDefaults(models, id, effort, null, null).reasoningEffort
+                            },
                             modelProvider = modelProvider.ifBlank { null },
                             serviceTier = serviceTier.ifBlank { null },
                             sandboxMode = sandbox,
@@ -766,7 +802,7 @@ private fun ThreadOptionsSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("保存")
+                Text(stringResource(R.string.label_save))
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -782,14 +818,14 @@ private fun NoServers(modifier: Modifier, onAddServer: () -> Unit) {
     ) {
         Icon(Icons.Rounded.Dns, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(16.dp))
-        Text("连接 Codex 服务端", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.label_connect_to_a_codex_server), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "添加服务端地址和能力令牌后即可开始任务",
+            appText(R.string.label_enter_the_server_address_and_capability_token_to_get),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onAddServer) { Text("添加服务器") }
+        Button(onClick = onAddServer) { Text(stringResource(R.string.label_add_server)) }
     }
 }

@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.home
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -78,6 +81,7 @@ class NewTaskViewModel(
     }
 
     fun updateOptions(options: ThreadOptions) {
+        optionsEdited = true
         updateEditor { it.copy(options = options) }
     }
 
@@ -100,11 +104,11 @@ class NewTaskViewModel(
     }
 
     fun reportInputError(error: Throwable) {
-        mutableState.update { it.copy(errorMessage = error.toUserFacingError("无法添加输入")) }
+        mutableState.update { it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_could_not_add_input))) }
     }
 
     suspend fun readRemoteFilePreview(path: String): ByteArray {
-        val serverId = requireNotNull(mutableState.value.serverId) { "请先选择服务器" }
+        val serverId = requireNotNull(mutableState.value.serverId) { appText(R.string.label_select_a_server_first) }
         return repository.readRemoteFilePreview(serverId, path)
     }
 
@@ -125,21 +129,35 @@ class NewTaskViewModel(
                 it.copy(
                     inputResources = result.entries,
                     isLoadingResources = false,
-                    errorMessage = result.failure?.toUserFacingError("无法加载输入资源"),
+                    errorMessage = result.failure?.toUserFacingError(appText(R.string.label_could_not_load_input_resources)),
                 )
             }
         }
     }
 
-    fun applyDefaultModel(model: ModelOption) {
-        val current = mutableState.value
-        if (current.options.model != null) return
-        updateOptions(
-            current.options.copy(
-                model = model.model,
-                serviceTier = model.defaultServiceTier,
-            ),
-        )
+    private var optionsEdited = false
+
+    suspend fun applyDefaults(
+        serverId: String,
+        cwd: String,
+        models: List<ModelOption>,
+        savedModel: String?,
+        savedEffort: String?,
+    ) {
+        if (optionsEdited) return
+        if (savedModel == null && models.isNotEmpty()) {
+            val initial = resolveTaskDefaults(models, null, null, null, null)
+            mutableState.update { if (it.options.model == null) it.copy(options = initial) else it }
+        }
+        val config = if (savedModel == null || savedEffort == null) {
+            runSuspendCatching { repository.taskDefaults(serverId, cwd) }.getOrNull()
+        } else null
+        if (optionsEdited) return
+        val defaults = resolveTaskDefaults(models, savedModel, savedEffort, config?.first, config?.second)
+        mutableState.update {
+            if (it.serverId != serverId || it.cwd != cwd || it.isCreatingConversation) it
+            else it.copy(options = defaults)
+        }
     }
 
     fun startConversation() {
@@ -151,7 +169,7 @@ class NewTaskViewModel(
                 message = current.message,
                 attachmentCount = current.attachments.size,
                 isRunning = false,
-            ) ?: if (command == null) "Shell 命令不能为空" else null
+            ) ?: if (command == null) appText(R.string.label_enter_a_shell_command) else null
             if (validationError != null) {
                 showError(IllegalArgumentException(validationError))
                 return
@@ -166,7 +184,7 @@ class NewTaskViewModel(
             addAll(current.attachments.map(DraftAttachment::input))
         }
         if (input.isEmpty()) {
-            showError(IllegalArgumentException("请输入任务内容"))
+            showError(IllegalArgumentException(appText(R.string.label_enter_a_task)))
             return
         }
         submitConversation(current, clearsEditor = true) { serverId, threadId ->
@@ -190,7 +208,7 @@ class NewTaskViewModel(
     ) {
         val serverId = submission.serverId ?: return
         if (submission.cwd.isBlank()) {
-            showError(IllegalArgumentException("请选择项目"))
+            showError(IllegalArgumentException(appText(R.string.label_choose_a_project)))
             return
         }
 
@@ -259,7 +277,7 @@ class NewTaskViewModel(
         }.onFailure { draftError ->
             showError(
                 IllegalStateException(
-                    "首条消息发送失败，且无法迁移草稿：${sendError.message.orEmpty()}",
+                    appText(R.string.format_first_send_and_draft_migration_failed, sendError.message.orEmpty()),
                     draftError,
                 ),
             )
@@ -296,9 +314,10 @@ private fun NewTaskUiState.conversationTitle(): String = message.lineSequence()
     .map(String::trim)
     .firstOrNull(String::isNotEmpty)
     ?.take(72)
-    ?: "附件任务"
+    ?: appText(R.string.label_attachment_task)
 
-private fun ThreadOptions.toTurnOptions(): TurnOptions = TurnOptions(
+internal fun ThreadOptions.toTurnOptions(): TurnOptions = TurnOptions(
+    reasoningEffort = reasoningEffort,
     model = model,
     serviceTier = serviceTier,
     personality = personality,
@@ -306,3 +325,26 @@ private fun ThreadOptions.toTurnOptions(): TurnOptions = TurnOptions(
     approvalsReviewer = approvalsReviewer,
     sandboxMode = sandboxMode,
 )
+
+internal fun resolveTaskDefaults(
+    models: List<ModelOption>,
+    savedModel: String?,
+    savedEffort: String?,
+    configuredModel: String?,
+    configuredEffort: String?,
+): ThreadOptions {
+    // Custom providers may accept a model that is absent from model/list.
+    val id = savedModel?.takeIf(String::isNotBlank)
+        ?: configuredModel?.takeIf(String::isNotBlank)
+        ?: models.firstOrNull { it.isDefault && !it.hidden }?.model
+    val model = models.firstOrNull { it.model == id }
+    val supported = model?.reasoningEfforts.orEmpty().map { it.value }
+    val effort = listOf(
+        savedEffort.takeIf { id == savedModel },
+        configuredEffort.takeIf { configuredModel.isNullOrBlank() || id == configuredModel },
+        model?.defaultReasoningEffort,
+        "medium".takeIf { it in supported || (supported.isEmpty() && model == null && id != null) },
+        supported.firstOrNull(),
+    ).firstOrNull { !it.isNullOrBlank() && (supported.isEmpty() || it in supported) }
+    return ThreadOptions(model = id, reasoningEffort = effort, serviceTier = model?.defaultServiceTier)
+}
