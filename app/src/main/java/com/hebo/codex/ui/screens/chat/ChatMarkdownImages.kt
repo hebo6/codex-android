@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +48,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal val LocalChatImageLoader = staticCompositionLocalOf<ChatImageLoader> {
-    error("未提供会话图片加载器")
+    error(appText(R.string.label_no_conversation_image_loader))
 }
 
 internal class ChatMarkdownImageTransformer(
@@ -162,7 +165,7 @@ private fun ChatMarkdownImage(
         if (bitmap != null) {
             Image(
                 bitmap = bitmap,
-                contentDescription = alt ?: "图片，点击查看大图",
+                contentDescription = alt ?: appText(R.string.label_tap_to_enlarge_image),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height),
             )
@@ -188,13 +191,13 @@ private fun ChatMarkdownImage(
                 }
                 Column {
                     Text(
-                        if (error == null) "正在加载图片" else "图片加载失败，点击重试",
+                        if (error == null) appText(R.string.label_loading_image) else appText(R.string.label_image_failed_to_load_tap_to_retry),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (error != null) {
                         Text(
-                            text = error.message ?: "无法读取图片",
+                            text = error.message ?: appText(R.string.label_cannot_read_image),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

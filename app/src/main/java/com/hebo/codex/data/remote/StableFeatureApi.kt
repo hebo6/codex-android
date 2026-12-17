@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.AccountRateLimits
 import com.hebo.codex.domain.AccountOverview
 import com.hebo.codex.domain.AccountType
@@ -30,6 +33,18 @@ import kotlinx.serialization.json.put
 class StableFeatureApi(
     private val api: AppServerApi,
 ) {
+    suspend fun taskDefaults(cwd: String): Pair<String?, String?> {
+        val config = api.request(
+            StableRpcMethod.CONFIG_READ,
+            buildJsonObject {
+                put("includeLayers", false)
+                if (cwd.isNotBlank()) put("cwd", cwd)
+            },
+        ).jsonObject["config"]?.jsonObject
+        return config?.optionalString("model") to
+            (config?.optionalString("model_reasoning_effort") ?: config?.optionalString("modelReasoningEffort"))
+    }
+
     suspend fun models(): List<ModelOption> {
         val results = mutableListOf<ModelOption>()
         var cursor: String? = null
@@ -48,7 +63,7 @@ class StableFeatureApi(
     }
 
     suspend fun modelProviderCapabilities(): FeatureActionResult =
-        api.request(StableRpcMethod.MODEL_PROVIDER_CAPABILITIES, buildJsonObject {}).toResult("模型能力已加载")
+        api.request(StableRpcMethod.MODEL_PROVIDER_CAPABILITIES, buildJsonObject {}).toResult(appText(R.string.label_model_capabilities_loaded))
 
     suspend fun catalog(
         area: FeatureArea,
@@ -97,7 +112,7 @@ class StableFeatureApi(
                     "headline" -> WorkspaceMessageType.HEADLINE
                     "announcement" -> WorkspaceMessageType.ANNOUNCEMENT
                     "unknown" -> WorkspaceMessageType.UNKNOWN
-                    else -> throw ProtocolException("未知账号消息类型：${message.requiredString("messageType")}")
+                    else -> throw ProtocolException(appText(R.string.format_unknown_account_message, message.requiredString("messageType")))
                 },
                 createdAt = message.optionalLong("createdAt"),
             )
@@ -141,7 +156,7 @@ class StableFeatureApi(
     }
 
     suspend fun loginWithApiKey(apiKey: String): LoginChallenge {
-        require(apiKey.isNotBlank()) { "API Key 不能为空" }
+        require(apiKey.isNotBlank()) { appText(R.string.label_enter_api_key) }
         val response = api.request(
             StableRpcMethod.ACCOUNT_LOGIN_START,
             buildJsonObject {
@@ -184,12 +199,12 @@ class StableFeatureApi(
 
     suspend fun sendCreditsNudge(creditType: String): FeatureActionResult {
         require(creditType == "credits" || creditType == "usage_limit") {
-            "请选择有效的额度类型"
+            appText(R.string.label_choose_a_valid_credit_type)
         }
         return api.request(
             StableRpcMethod.ACCOUNT_SEND_CREDITS_NUDGE,
             buildJsonObject { put("creditType", creditType) },
-        ).toResult("邮件请求已提交")
+        ).toResult(appText(R.string.label_email_request_sent))
     }
 
     suspend fun configuration(cwd: String?): ServerConfiguration {
@@ -217,7 +232,7 @@ class StableFeatureApi(
                     action.path?.let { put("path", it) }
                     put("enabled", action.enabled)
                 },
-                if (action.enabled) "Skill 已启用" else "Skill 已停用",
+                if (action.enabled) appText(R.string.label_skill_enabled) else appText(R.string.label_skill_disabled),
             )
 
             is FeatureAction.SetSkillExtraRoots -> Triple(
@@ -225,7 +240,7 @@ class StableFeatureApi(
                 buildJsonObject {
                     put("extraRoots", buildJsonArray { action.roots.forEach { add(JsonPrimitive(it)) } })
                 },
-                "Skill 额外目录已更新",
+                appText(R.string.label_skill_directories_updated),
             )
 
             is FeatureAction.AddMarketplace -> Triple(
@@ -240,25 +255,25 @@ class StableFeatureApi(
                         )
                     }
                 },
-                "Marketplace 已添加",
+                appText(R.string.label_marketplace_added),
             )
 
             is FeatureAction.RemoveMarketplace -> Triple(
                 StableRpcMethod.MARKETPLACE_REMOVE,
                 buildJsonObject { put("marketplaceName", action.name) },
-                "Marketplace 已移除",
+                appText(R.string.label_marketplace_removed),
             )
 
             is FeatureAction.UpgradeMarketplace -> Triple(
                 StableRpcMethod.MARKETPLACE_UPGRADE,
                 buildJsonObject { action.name?.takeIf(String::isNotBlank)?.let { put("marketplaceName", it) } },
-                "Marketplace 升级完成",
+                appText(R.string.label_marketplace_updated),
             )
 
             is FeatureAction.ReadPlugin -> Triple(
                 StableRpcMethod.PLUGIN_READ,
                 pluginSelector(action.name, action.marketplacePath, action.remoteMarketplaceName),
-                "插件详情已加载",
+                appText(R.string.label_plugin_details_loaded),
             )
 
             is FeatureAction.ReadPluginSkill -> Triple(
@@ -268,19 +283,19 @@ class StableFeatureApi(
                     put("remotePluginId", action.pluginId)
                     put("skillName", action.skillName)
                 },
-                "插件 Skill 已加载",
+                appText(R.string.label_plugin_skill_loaded),
             )
 
             is FeatureAction.InstallPlugin -> Triple(
                 StableRpcMethod.PLUGIN_INSTALL,
                 pluginSelector(action.name, action.marketplacePath, action.remoteMarketplaceName),
-                "插件已安装",
+                appText(R.string.label_plugin_installed),
             )
 
             is FeatureAction.UninstallPlugin -> Triple(
                 StableRpcMethod.PLUGIN_UNINSTALL,
                 buildJsonObject { put("pluginId", action.pluginId) },
-                "插件已卸载",
+                appText(R.string.label_plugin_uninstalled),
             )
 
             is FeatureAction.SaveSharedPlugin -> Triple(
@@ -288,46 +303,46 @@ class StableFeatureApi(
                 buildJsonObject {
                     put("pluginPath", action.pluginPath)
                     val options = Json.parseToJsonElement(action.optionsJson.ifBlank { "{}" }) as? JsonObject
-                        ?: throw IllegalArgumentException("分享选项必须是 JSON 对象")
+                        ?: throw IllegalArgumentException(appText(R.string.label_sharing_options_must_be_an_object))
                     require(options.keys.all { it in SHARE_OPTION_KEYS }) {
-                        "分享选项仅支持 remotePluginId、discoverability 和 shareTargets"
+                        appText(R.string.label_use_only_remotepluginid_discoverability_and_sharetargets)
                     }
                     options.forEach { (key, value) -> put(key, value) }
                 },
-                "插件已分享",
+                appText(R.string.label_plugin_shared),
             )
 
             is FeatureAction.UpdateSharedPluginTargets -> Triple(
                 StableRpcMethod.PLUGIN_SHARE_UPDATE_TARGETS,
                 buildJsonObject {
                     require(action.discoverability in setOf("UNLISTED", "PRIVATE")) {
-                        "请选择有效的插件可见范围"
+                        appText(R.string.label_choose_valid_visibility)
                     }
                     val targets = Json.parseToJsonElement(action.shareTargetsJson) as? JsonArray
-                        ?: throw IllegalArgumentException("共享目标必须是 JSON 数组")
+                        ?: throw IllegalArgumentException(appText(R.string.label_sharing_targets_must_be_an_array))
                     put("remotePluginId", action.remotePluginId)
                     put("discoverability", action.discoverability)
                     put("shareTargets", targets)
                 },
-                "共享目标已更新",
+                appText(R.string.label_sharing_targets_updated),
             )
 
             is FeatureAction.CheckoutSharedPlugin -> Triple(
                 StableRpcMethod.PLUGIN_SHARE_CHECKOUT,
                 buildJsonObject { put("remotePluginId", action.remotePluginId) },
-                "共享插件已检出",
+                appText(R.string.label_shared_plugin_checked_out),
             )
 
             is FeatureAction.DeleteSharedPlugin -> Triple(
                 StableRpcMethod.PLUGIN_SHARE_DELETE,
                 buildJsonObject { put("remotePluginId", action.remotePluginId) },
-                "共享插件已删除",
+                appText(R.string.label_shared_plugin_deleted),
             )
 
             FeatureAction.ReloadMcpServers -> Triple(
                 StableRpcMethod.MCP_CONFIG_RELOAD,
                 null,
-                "MCP 配置已重新加载",
+                appText(R.string.label_mcp_settings_reloaded),
             )
 
             is FeatureAction.LoginMcpServer -> Triple(
@@ -336,7 +351,7 @@ class StableFeatureApi(
                     put("name", action.name)
                     action.threadId?.let { put("threadId", it) }
                 },
-                "MCP 登录已开始",
+                appText(R.string.label_mcp_sign_in_started),
             )
 
             is FeatureAction.ReadMcpResource -> Triple(
@@ -346,7 +361,7 @@ class StableFeatureApi(
                     put("server", action.server)
                     put("uri", action.uri)
                 },
-                "MCP 资源已读取",
+                appText(R.string.label_mcp_resource_read),
             )
 
             is FeatureAction.CallMcpTool -> Triple(
@@ -357,7 +372,7 @@ class StableFeatureApi(
                     put("tool", action.tool)
                     put("arguments", Json.parseToJsonElement(action.argumentsJson.ifBlank { "{}" }))
                 },
-                "MCP 工具调用完成",
+                appText(R.string.label_mcp_tool_completed),
             )
 
             is FeatureAction.WriteConfigValue -> Triple(
@@ -366,22 +381,22 @@ class StableFeatureApi(
                     put("keyPath", action.keyPath)
                     put("value", Json.parseToJsonElement(action.valueJson))
                     require(action.mergeStrategy == "replace" || action.mergeStrategy == "upsert") {
-                        "配置合并策略必须是 replace 或 upsert"
+                        appText(R.string.label_merge_strategy_must_be_replace_or_upsert)
                     }
                     put("mergeStrategy", action.mergeStrategy)
                 },
-                "配置已写入",
+                appText(R.string.label_configuration_saved),
             )
 
             is FeatureAction.WriteConfigBatch -> Triple(
                 StableRpcMethod.CONFIG_BATCH_WRITE,
                 buildJsonObject {
                     val edits = Json.parseToJsonElement(action.editsJson) as? JsonArray
-                        ?: throw IllegalArgumentException("配置编辑必须是 JSON 数组")
+                        ?: throw IllegalArgumentException(appText(R.string.label_edits_must_be_an_array))
                     put("edits", edits)
                     put("reloadUserConfig", action.reloadUserConfig)
                 },
-                "批量配置已写入",
+                appText(R.string.label_batch_saved),
             )
 
             is FeatureAction.UploadFeedback -> Triple(
@@ -392,7 +407,7 @@ class StableFeatureApi(
                     action.threadId?.let { put("threadId", it) }
                     put("includeLogs", action.includeLogs)
                 },
-                "反馈已提交",
+                appText(R.string.label_feedback_sent),
             )
         }
         val result = api.request(method, params)
@@ -617,7 +632,7 @@ class StableFeatureApi(
                     kind = FeatureKind.MCP_SERVER,
                     id = serverName,
                     title = serverName,
-                    description = "认证：${server.optionalString("authStatus").orEmpty().toMcpAuthStatusLabel()}",
+                    description = appText(R.string.format_authentication, server.optionalString("authStatus").orEmpty().toMcpAuthStatusLabel()),
                     metadata = mapOf("authStatus" to server.optionalString("authStatus").orEmpty()),
                     rawJson = server.pretty(),
                 )
@@ -704,23 +719,23 @@ class StableFeatureApi(
         "apiKey" -> AccountType.API_KEY
         "chatgpt" -> AccountType.CHATGPT
         "amazonBedrock" -> AccountType.AMAZON_BEDROCK
-        else -> throw ProtocolException("未知账号类型：$this")
+        else -> throw ProtocolException(appText(R.string.format_unknown_account_type, this))
     }
 
     private fun String.toShareDiscoverabilityLabel(): String = when (this) {
-        "LISTED" -> "公开展示"
-        "UNLISTED" -> "仅通过链接访问"
-        "PRIVATE" -> "仅指定成员访问"
-        else -> throw ProtocolException("未知插件可发现性：$this")
+        "LISTED" -> appText(R.string.label_public)
+        "UNLISTED" -> appText(R.string.label_anyone_with_the_link)
+        "PRIVATE" -> appText(R.string.label_selected_members_only)
+        else -> throw ProtocolException(appText(R.string.format_unknown_visibility, this))
     }
 
     private fun String.toMcpAuthStatusLabel(): String = when (this) {
-        "unknown" -> "状态未知"
-        "notLoggedIn" -> "待登录"
-        "bearerToken" -> "令牌认证"
-        "oAuth" -> "OAuth 已认证"
-        "unsupported" -> "无需认证"
-        else -> throw ProtocolException("未知 MCP 认证状态：$this")
+        "unknown" -> appText(R.string.label_unknown_status)
+        "notLoggedIn" -> appText(R.string.label_sign_in_required)
+        "bearerToken" -> appText(R.string.label_token_authentication)
+        "oAuth" -> appText(R.string.label_oauth_authorized)
+        "unsupported" -> appText(R.string.label_no_authentication_required)
+        else -> throw ProtocolException(appText(R.string.format_unknown_mcp_authentication, this))
     }
 
     private suspend fun optionalRequest(method: StableRpcMethod): JsonElement? = try {
@@ -786,9 +801,9 @@ class StableFeatureApi(
 }
 
 internal fun rateLimitResetOutcomeMessage(outcome: String): String = when (outcome) {
-    "reset" -> "限额已重置"
-    "nothingToReset" -> "当前没有需要重置的限额"
-    "noCredit" -> "没有可用的限额重置额度"
-    "alreadyRedeemed" -> "该重置额度已使用"
-    else -> throw ProtocolException("未知的限额重置结果：$outcome")
+    "reset" -> appText(R.string.label_usage_limit_reset)
+    "nothingToReset" -> appText(R.string.label_no_limits_need_resetting)
+    "noCredit" -> appText(R.string.label_no_resets_available_alt_alt)
+    "alreadyRedeemed" -> appText(R.string.label_reset_already_used)
+    else -> throw ProtocolException(appText(R.string.format_unknown_reset_result, outcome))
 }

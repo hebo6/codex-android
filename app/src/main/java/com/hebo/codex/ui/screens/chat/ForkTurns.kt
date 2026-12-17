@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.ConversationItem
 import com.hebo.codex.domain.ConversationTurn
 import com.hebo.codex.domain.UserMessagePart
@@ -32,9 +35,9 @@ internal fun buildForkTurns(
     }
 
 internal fun forkAnnouncement(title: String, turn: ForkTurn?): String = if (turn == null) {
-    "已从“$title”的最新状态创建分叉"
+    appText(R.string.format_forked_latest_state_of, title)
 } else {
-    "已从“$title”的所选历史回合创建分叉"
+    appText(R.string.format_forked_selected_turn_of, title)
 }
 
 private fun List<UserMessagePart>.forkTurnTitle(): String {
@@ -44,12 +47,12 @@ private fun List<UserMessagePart>.forkTurnTitle(): String {
         .trim()
     if (text.isNotEmpty()) return text
     return when (val attachment = firstOrNull { it !is UserMessagePart.Text }) {
-        is UserMessagePart.Image -> "图片消息"
-        is UserMessagePart.LocalImage -> "图片：${attachment.path.substringAfterLast('/')}"
-        is UserMessagePart.Audio -> "音频消息"
-        is UserMessagePart.LocalAudio -> "音频：${attachment.path.substringAfterLast('/')}"
-        is UserMessagePart.Skill -> "技能：${attachment.name}"
-        is UserMessagePart.Mention -> "引用：${attachment.name}"
-        is UserMessagePart.Text, null -> "未记录用户输入"
+        is UserMessagePart.Image -> appText(R.string.label_image_message)
+        is UserMessagePart.LocalImage -> appText(R.string.format_image, attachment.path.substringAfterLast('/'))
+        is UserMessagePart.Audio -> appText(R.string.label_audio_message)
+        is UserMessagePart.LocalAudio -> appText(R.string.format_audio, attachment.path.substringAfterLast('/'))
+        is UserMessagePart.Skill -> appText(R.string.format_skill, attachment.name)
+        is UserMessagePart.Mention -> appText(R.string.format_mention_alt_alt, attachment.name)
+        is UserMessagePart.Text, null -> appText(R.string.label_no_user_input_recorded)
     }
 }

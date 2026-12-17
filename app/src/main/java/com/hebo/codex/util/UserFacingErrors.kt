@@ -1,5 +1,8 @@
 package com.hebo.codex.util
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.data.remote.ConnectionException
 import com.hebo.codex.data.remote.ProtocolException
 import com.hebo.codex.data.remote.RpcException
@@ -12,38 +15,40 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
-fun Throwable.toUserFacingError(defaultSummary: String = "操作失败"): UserFacingError = when (this) {
+fun Throwable.toUserFacingError(defaultSummary: String = appText(R.string.label_action_failed)): UserFacingError = when (this) {
     is IllegalArgumentException -> UserFacingError(message ?: defaultSummary)
     is RpcException -> UserFacingError(
-        summary = when (code) {
-            -32601 -> "当前服务器不支持此操作"
-            -32602 -> "发送给服务器的参数不正确"
-            -32001 -> "服务器正忙，请稍后重试"
-            else -> "服务器未能完成操作"
+        summary = if (code == -32600 && message.contains("already has an active writer", ignoreCase = true)) {
+            appText(R.string.label_another_client_is_using_this_conversation_release_it_there)
+        } else when (code) {
+            -32601 -> appText(R.string.label_this_server_does_not_support_this_action)
+            -32602 -> appText(R.string.label_invalid_request_parameters)
+            -32001 -> appText(R.string.label_server_busy_try_again_later)
+            else -> appText(R.string.label_server_could_not_complete_the_operation)
         },
         technicalDetails = "RPC $code：$message" +
             (data?.takeUnless { it is JsonNull }?.let { "\n$it" } ?: ""),
     )
 
     is ConnectionException -> UserFacingError(
-        summary = if (rejected) "服务器拒绝连接" else "连接已中断",
+        summary = if (rejected) appText(R.string.label_connection_refused) else appText(R.string.label_connection_interrupted),
         technicalDetails = message,
     )
 
     is ProtocolException -> UserFacingError(
-        summary = "服务器返回了无法识别的数据",
+        summary = appText(R.string.label_unexpected_server_response),
         technicalDetails = message,
     )
 
     is UnsupportedThreadHistoryModeException -> UserFacingError(
-        summary = "当前会话使用 legacy 历史格式，无法加载完整历史",
+        summary = appText(R.string.label_full_history_unavailable_for_legacy_conversations),
     )
 
-    is SocketTimeoutException -> UserFacingError("连接服务器超时", message)
-    is UnknownHostException -> UserFacingError("找不到服务器", message)
-    is ConnectException -> UserFacingError("无法连接服务器", message)
-    is SSLException -> UserFacingError("安全连接失败", message)
-    is IOException -> UserFacingError("网络连接失败", message)
+    is SocketTimeoutException -> UserFacingError(appText(R.string.label_connection_timed_out), message)
+    is UnknownHostException -> UserFacingError(appText(R.string.label_server_not_found), message)
+    is ConnectException -> UserFacingError(appText(R.string.label_cannot_connect_to_server), message)
+    is SSLException -> UserFacingError(appText(R.string.label_secure_connection_failed), message)
+    is IOException -> UserFacingError(appText(R.string.label_network_connection_failed), message)
     else -> UserFacingError(defaultSummary, technicalDescription())
 }
 

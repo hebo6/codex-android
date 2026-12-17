@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 data class ServerProfile(
     val id: String,
     val name: String,
@@ -144,6 +147,7 @@ data class ThreadSummary(
     val canAcceptDirectInput: Boolean? = null,
     val agentPath: String? = null,
     val activeFlags: Set<ThreadActiveFlag> = emptySet(),
+    val hasPlaceholderTitle: Boolean = false,
 )
 
 enum class ThreadHistoryMode {
@@ -238,6 +242,7 @@ data class ConversationState(
     val tokenUsage: TokenUsage? = null,
     val goal: ThreadGoal? = null,
     val goalLoaded: Boolean = false,
+    val hasPlaceholderTitle: Boolean = false,
     val notices: List<ConversationNotice> = emptyList(),
     val model: String? = null,
     val serviceTier: String? = null,
@@ -437,7 +442,7 @@ sealed interface UserMessagePart {
 
     data class Image(val url: String? = null, val fileId: String? = null) : UserMessagePart {
         init {
-            require(url != null || fileId != null) { "图片必须提供 url 或 fileId" }
+            require(url != null || fileId != null) { appText(R.string.label_image_url_or_file_id_required) }
         }
     }
 
@@ -709,6 +714,7 @@ data class ThreadOptions(
     val developerInstructions: String? = null,
     val personality: Personality? = null,
     val ephemeral: Boolean = false,
+    val reasoningEffort: String? = null,
 )
 
 data class TurnOptions(

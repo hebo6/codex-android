@@ -5,6 +5,10 @@
 
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -128,7 +132,7 @@ internal fun TurnActivityCard(onOpenDetails: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "查看处理过程",
+            text = appText(R.string.label_view_activity),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -288,25 +292,21 @@ private fun ActivityGroupMetric.icon(): ImageVector = when (type) {
 
 private fun ActivityGroupMetric.contentDescription(): String {
     val description = when (type) {
-        ActivityGroupMetricType.REASONING -> "$count 项推理"
-        ActivityGroupMetricType.PROGRESS -> "$count 项进度更新"
-        ActivityGroupMetricType.COMMAND -> "$count 条命令"
-        ActivityGroupMetricType.FILE -> "$count 次文件修改"
-        ActivityGroupMetricType.AGENT -> "$count 次子代理协作"
-        ActivityGroupMetricType.ACTIVITY -> "$count 项操作"
+        ActivityGroupMetricType.REASONING -> appText(R.string.format_reasoning_steps, count)
+        ActivityGroupMetricType.PROGRESS -> appText(R.string.format_updates, count)
+        ActivityGroupMetricType.COMMAND -> appText(R.string.format_commands, count)
+        ActivityGroupMetricType.FILE -> appText(R.string.format_file_changes, count)
+        ActivityGroupMetricType.AGENT -> appText(R.string.format_agent_actions, count)
+        ActivityGroupMetricType.ACTIVITY -> appText(R.string.format_actions, count)
     }
     if (failedCount == 0) return description
 
-    val failedUnit = when (type) {
-        ActivityGroupMetricType.COMMAND -> "条"
-        ActivityGroupMetricType.FILE -> "次"
-        ActivityGroupMetricType.AGENT -> "次"
-        ActivityGroupMetricType.REASONING,
-        ActivityGroupMetricType.PROGRESS,
-        ActivityGroupMetricType.ACTIVITY,
-        -> "项"
+    val failedLabel = when (type) {
+        ActivityGroupMetricType.COMMAND -> R.string.format_failed_commands
+        ActivityGroupMetricType.FILE, ActivityGroupMetricType.AGENT -> R.string.format_failed_operations
+        else -> R.string.format_failed_items
     }
-    return "$description，其中 $failedCount ${failedUnit}失败"
+    return appText(failedLabel, description, failedCount)
 }
 
 internal fun ConversationItem.activityStatus(
@@ -411,7 +411,7 @@ internal fun ActivityDetailsSheet(
                     .heightIn(min = 48.dp),
             ) {
                 Text(
-                    text = "处理过程",
+                    text = appText(R.string.label_activity),
                     modifier = Modifier.align(Alignment.Center),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
@@ -421,7 +421,7 @@ internal fun ActivityDetailsSheet(
                         onClick = activeActions.onStop,
                         modifier = Modifier.align(Alignment.CenterEnd),
                     ) {
-                        Text("停止")
+                        Text(stringResource(R.string.label_stop))
                     }
                 }
             }
@@ -533,10 +533,10 @@ private fun ActivityTurnStatusBar(
     val isFailed = turnStatus == ConversationTurnStatus.FAILED
     val contentColor = if (isFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     val (label, icon) = when (turnStatus) {
-        ConversationTurnStatus.IN_PROGRESS -> "正在处理" to Icons.Rounded.HourglassTop
-        ConversationTurnStatus.COMPLETED -> "本轮已完成" to Icons.Rounded.Check
-        ConversationTurnStatus.INTERRUPTED -> "已中断" to Icons.Rounded.Block
-        ConversationTurnStatus.FAILED -> "执行失败" to Icons.Rounded.ErrorOutline
+        ConversationTurnStatus.IN_PROGRESS -> appText(R.string.label_working) to Icons.Rounded.HourglassTop
+        ConversationTurnStatus.COMPLETED -> appText(R.string.label_turn_complete) to Icons.Rounded.Check
+        ConversationTurnStatus.INTERRUPTED -> appText(R.string.label_interrupted) to Icons.Rounded.Block
+        ConversationTurnStatus.FAILED -> appText(R.string.label_execution_failed) to Icons.Rounded.ErrorOutline
     }
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -565,9 +565,9 @@ private fun ActivityTurnStatusBar(
                 Text(label, color = contentColor, style = MaterialTheme.typography.bodyMedium)
             }
             if (isFailed && turnError != null) {
-                TextButton(onClick = { showError = true }) { Text("查看原因") }
+                TextButton(onClick = { showError = true }) { Text(stringResource(R.string.label_see_why)) }
             } else if (turnStatus != ConversationTurnStatus.IN_PROGRESS && onViewAnswer != null) {
-                TextButton(onClick = onViewAnswer) { Text("查看回复") }
+                TextButton(onClick = onViewAnswer) { Text(stringResource(R.string.label_view_reply)) }
             }
         }
     }
@@ -587,18 +587,18 @@ private fun ActivityDetailsStatus(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (state) {
-            TurnDetailsState.Unloaded -> TextButton(onClick = onRetry) { Text("加载处理过程") }
+            TurnDetailsState.Unloaded -> TextButton(onClick = onRetry) { Text(stringResource(R.string.label_load_activity)) }
             is TurnDetailsState.Loading -> {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.height(12.dp))
-                Text("正在加载处理过程", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.label_loading_activity), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             is TurnDetailsState.Failed -> {
                 Text(state.error.summary, textAlign = TextAlign.Center)
-                TextButton(onClick = onRetry) { Text("重试") }
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.label_retry)) }
             }
             TurnDetailsState.Loaded -> Text(
-                "此回合没有处理过程",
+                appText(R.string.label_no_activity_in_this_turn),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -622,7 +622,7 @@ private fun ReturnToCurrentStepButton(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "回到当前步骤")
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.label_jump_to_current_step))
         }
     }
 }
@@ -659,7 +659,7 @@ private fun ActivityTimelineHeader(
     )
     val statusDescription = buildString {
         append(activityStatusDescription(item.activityStatus(activeItemKeys)))
-        if (hasDetails) append(if (expanded) "，已展开" else "，已收起")
+        if (hasDetails) append(if (expanded) appText(R.string.label_expanded_alt) else appText(R.string.label_collapsed_alt))
     }
 
     Row(
@@ -883,46 +883,46 @@ private fun activityTypeIcon(item: ConversationItem): ImageVector = when (item) 
 }
 
 private fun activityTypeDescription(item: ConversationItem): String = when (item) {
-    is ConversationItem.Reasoning -> "分析推理"
-    is ConversationItem.Plan -> "计划"
-    is ConversationItem.CommandExecution -> "命令"
-    is ConversationItem.UserShellCommand -> "用户 Shell"
-    is ConversationItem.FileChange -> "文件修改"
-    is ConversationItem.AgentCollaboration -> "子代理协作"
-    is ConversationItem.SubAgentActivity -> "子代理"
+    is ConversationItem.Reasoning -> appText(R.string.label_reasoning)
+    is ConversationItem.Plan -> appText(R.string.label_plan)
+    is ConversationItem.CommandExecution -> appText(R.string.label_command)
+    is ConversationItem.UserShellCommand -> appText(R.string.label_user_shell)
+    is ConversationItem.FileChange -> appText(R.string.label_file_changes)
+    is ConversationItem.AgentCollaboration -> appText(R.string.label_agent_collaboration)
+    is ConversationItem.SubAgentActivity -> appText(R.string.label_subagent)
     is ConversationItem.Activity -> when (item.kind) {
-        ActivityKind.MCP_TOOL, ActivityKind.DYNAMIC_TOOL -> "工具调用"
-        ActivityKind.WEB_SEARCH -> "网页搜索"
-        ActivityKind.CONTEXT_COMPACTION -> "上下文压缩"
-        ActivityKind.REVIEW -> "审查"
+        ActivityKind.MCP_TOOL, ActivityKind.DYNAMIC_TOOL -> appText(R.string.label_tool_call)
+        ActivityKind.WEB_SEARCH -> appText(R.string.label_web_search)
+        ActivityKind.CONTEXT_COMPACTION -> appText(R.string.label_context_compaction)
+        ActivityKind.REVIEW -> appText(R.string.label_review)
         ActivityKind.HOOK -> "Hook"
-        ActivityKind.IMAGE_VIEW -> "图片"
-        ActivityKind.IMAGE_GENERATION -> "图片生成"
-        ActivityKind.WAIT -> "等待"
-        ActivityKind.UNKNOWN -> "未知活动"
+        ActivityKind.IMAGE_VIEW -> appText(R.string.label_image)
+        ActivityKind.IMAGE_GENERATION -> appText(R.string.label_image_generation)
+        ActivityKind.WAIT -> appText(R.string.label_wait)
+        ActivityKind.UNKNOWN -> appText(R.string.label_unknown_activity)
     }
 
-    is ConversationItem.UserMessage -> "用户消息"
+    is ConversationItem.UserMessage -> appText(R.string.label_user_message)
     is ConversationItem.AgentMessage -> when (item.phase) {
-        AgentMessagePhase.COMMENTARY -> "进度更新"
-        AgentMessagePhase.FINAL_ANSWER, null -> "Codex 回复"
+        AgentMessagePhase.COMMENTARY -> appText(R.string.label_progress)
+        AgentMessagePhase.FINAL_ANSWER, null -> appText(R.string.label_codex_reply)
     }
 }
 
 private fun activityStatusDescription(status: ActivityStatus): String = when (status) {
-    ActivityStatus.IN_PROGRESS -> "进行中"
-    ActivityStatus.COMPLETED -> "已完成"
-    ActivityStatus.FAILED -> "失败"
-    ActivityStatus.DECLINED -> "已取消"
-    ActivityStatus.INTERRUPTED -> "已中断"
+    ActivityStatus.IN_PROGRESS -> appText(R.string.label_in_progress)
+    ActivityStatus.COMPLETED -> appText(R.string.label_completed)
+    ActivityStatus.FAILED -> appText(R.string.label_failed)
+    ActivityStatus.DECLINED -> appText(R.string.label_canceled)
+    ActivityStatus.INTERRUPTED -> appText(R.string.label_interrupted)
 }
 
 internal fun activityItemTitle(item: ConversationItem): String {
     val title = when (item) {
         is ConversationItem.Reasoning -> reasoningSummaryTitle(item.summaryParts)
-            ?: if (reasoningRawContent(item.rawContentParts).isNotBlank()) "原始推理" else "推理摘要"
+            ?: if (reasoningRawContent(item.rawContentParts).isNotBlank()) appText(R.string.label_raw_reasoning) else appText(R.string.label_reasoning_summary)
 
-        is ConversationItem.Plan -> "计划"
+        is ConversationItem.Plan -> appText(R.string.label_plan)
 
         is ConversationItem.CommandExecution -> item.command.commandPreview()
         is ConversationItem.UserShellCommand -> item.command.commandPreview()
@@ -931,22 +931,22 @@ internal fun activityItemTitle(item: ConversationItem): String {
             .map(::changedFileLabel)
             .map(ChangedFileLabel::path)
             .distinct()
-            .let { paths -> paths.singleOrNull() ?: "${paths.size} 个文件" }
+            .let { paths -> paths.singleOrNull() ?: appText(R.string.format_files, paths.size) }
 
         is ConversationItem.Activity -> item.title
         is ConversationItem.AgentCollaboration -> item.tool.title()
         is ConversationItem.SubAgentActivity -> item.kind.title()
-        is ConversationItem.UserMessage -> "用户消息"
+        is ConversationItem.UserMessage -> appText(R.string.label_user_message)
         is ConversationItem.AgentMessage -> when (item.phase) {
             AgentMessagePhase.COMMENTARY -> agentMessageTitle(item.text)
-            AgentMessagePhase.FINAL_ANSWER, null -> "Codex 回复"
+            AgentMessagePhase.FINAL_ANSWER, null -> appText(R.string.label_codex_reply)
         }
     }
     return when (item.activityStatus()) {
         ActivityStatus.IN_PROGRESS, ActivityStatus.COMPLETED -> title
-        ActivityStatus.FAILED -> "$title · 失败"
-        ActivityStatus.DECLINED -> "$title · 已取消"
-        ActivityStatus.INTERRUPTED -> "$title · 已中断"
+        ActivityStatus.FAILED -> appText(R.string.format_failed_alt, title)
+        ActivityStatus.DECLINED -> appText(R.string.format_canceled, title)
+        ActivityStatus.INTERRUPTED -> appText(R.string.format_interrupted, title)
     }
 }
 
@@ -1056,9 +1056,9 @@ private fun ActivityItemDetails(
                     OutlinedButton(onClick = { onOpenRemotePath(path) }) {
                         Icon(Icons.Rounded.Visibility, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("查看文件")
+                        Text(stringResource(R.string.label_view_file))
                     }
-                    CopyTextIconButton(path, "复制文件路径")
+                    CopyTextIconButton(path, appText(R.string.label_copy_file_path))
                 }
             }
         }
@@ -1093,13 +1093,13 @@ private fun ActivityCommandDetails(command: String, cwd: String, output: String,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            CopyTextIconButton(cwd, "复制工作目录")
+            CopyTextIconButton(cwd, appText(R.string.label_copy_working_directory))
         }
     }
     if (output.isNotBlank()) TerminalOutputBlock(output)
     exitCode?.let {
         Text(
-            "退出码 $it",
+            appText(R.string.format_exit_code, it),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1107,7 +1107,7 @@ private fun ActivityCommandDetails(command: String, cwd: String, output: String,
 }
 
 private fun agentMessageTitle(text: String): String =
-    text.lineSequence().firstOrNull(String::isNotBlank)?.trim() ?: "进度更新"
+    text.lineSequence().firstOrNull(String::isNotBlank)?.trim() ?: appText(R.string.label_progress)
 
 @Composable
 private fun ChangedFileView(change: ChangedFile) {
@@ -1125,7 +1125,7 @@ private fun ChangedFileView(change: ChangedFile) {
                 maxLines = 1,
                 overflow = TextOverflow.StartEllipsis,
             )
-            CopyTextIconButton(label.path, "复制文件路径")
+            CopyTextIconButton(label.path, appText(R.string.label_copy_file_path))
         }
         if (change.diff.isNotBlank()) FileDiffBlock(change)
     }
@@ -1134,11 +1134,11 @@ private fun ChangedFileView(change: ChangedFile) {
 private data class ChangedFileLabel(val action: String, val path: String)
 
 private fun changedFileLabel(change: ChangedFile): ChangedFileLabel = when (val kind = change.kind) {
-    FileChangeKind.Add -> ChangedFileLabel(action = "新增", path = change.path)
-    FileChangeKind.Delete -> ChangedFileLabel(action = "删除", path = change.path)
+    FileChangeKind.Add -> ChangedFileLabel(action = appText(R.string.label_add), path = change.path)
+    FileChangeKind.Delete -> ChangedFileLabel(action = appText(R.string.label_delete), path = change.path)
     is FileChangeKind.Update -> kind.movePath
-        ?.let { destination -> ChangedFileLabel(action = "移动", path = "${change.path} → $destination") }
-        ?: ChangedFileLabel(action = "修改", path = change.path)
+        ?.let { destination -> ChangedFileLabel(action = appText(R.string.label_move), path = "${change.path} → $destination") }
+        ?: ChangedFileLabel(action = appText(R.string.label_modify), path = change.path)
 }
 
 private fun String.commandPreview(): String =
@@ -1148,4 +1148,4 @@ private fun String.commandPreview(): String =
         ?.trim()
         ?.take(56)
         .orEmpty()
-        .ifBlank { "命令" }
+        .ifBlank { appText(R.string.label_command) }

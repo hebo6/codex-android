@@ -1,5 +1,8 @@
 package com.hebo.codex.data.local
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.net.Uri
 import android.util.AtomicFile
 import android.util.Base64
@@ -115,7 +118,7 @@ internal class RoomDraftRepository(
     }
 
     override suspend fun save(draft: ConversationDraft) {
-        require(draft.serverId !in deletedServers) { "服务器已删除" }
+        require(draft.serverId !in deletedServers) { appText(R.string.label_server_removed) }
         if (!draft.hasContent()) {
             delete(draft.key)
             return
@@ -218,7 +221,7 @@ internal class RoomDraftRepository(
                     serverId = serverId,
                     targetType = TARGET_NEW_TASK,
                     targetId = draftId,
-                    contextTitle = "新建任务",
+                    contextTitle = appText(R.string.label_new_task),
                     cwd = cwd,
                     message = message,
                     optionsJson = json.encodeToString(StoredThreadOptions.from(options)),
@@ -274,7 +277,7 @@ internal class RoomDraftRepository(
                 revision = revision,
             )
 
-            else -> error("未知草稿类型：$targetType")
+            else -> error(appText(R.string.format_unknown_draft_type, targetType))
         }
     }
 
@@ -310,18 +313,18 @@ internal class RoomDraftRepository(
         detail: String? = null,
     ): StoredAttachment {
         val match = DATA_URL_PATTERN.matchEntire(url)
-            ?: throw IllegalArgumentException("媒体 data URL 无效")
+            ?: throw IllegalArgumentException(appText(R.string.label_invalid_media_data_url))
         val metadata = match.groupValues[1]
         val mimeType = metadata.substringBefore(';')
         require(mimeType.startsWith("$mimeFamily/") && mimeType.length > mimeFamily.length + 1) {
-            "data URL 必须使用 $mimeFamily MIME 类型"
+            appText(R.string.format_data_url_requires_mime_family, mimeFamily)
         }
         val file = attachmentFile(key, "$id:${sha256(url)}")
         if (!file.exists()) {
             val encoded = match.groupValues[2]
             val bytes = if (metadata.split(';').any { it.equals("base64", ignoreCase = true) }) {
                 runCatching { Base64.decode(encoded, Base64.DEFAULT) }
-                    .getOrElse { throw IllegalArgumentException("媒体 data URL 无效", it) }
+                    .getOrElse { throw IllegalArgumentException(appText(R.string.label_invalid_media_data_url), it) }
             } else {
                 Uri.decode(encoded).toByteArray(Charsets.UTF_8)
             }
@@ -349,7 +352,7 @@ internal class RoomDraftRepository(
             )
         }
 
-        else -> error("未知草稿附件类型：$type")
+        else -> error(appText(R.string.format_unknown_attachment_type, type))
     }
 
     private fun attachmentFile(key: DraftKey, attachmentId: String): File {
@@ -358,7 +361,7 @@ internal class RoomDraftRepository(
     }
 
     private fun storedAttachmentFile(key: DraftKey, fileName: String): File {
-        require(FILE_NAME_PATTERN.matches(fileName)) { "草稿附件路径无效" }
+        require(FILE_NAME_PATTERN.matches(fileName)) { appText(R.string.label_invalid_draft_attachment_path) }
         return File(attachmentDirectory(key), fileName)
     }
 
@@ -415,7 +418,7 @@ internal class RoomDraftRepository(
             when (targetType) {
                 TARGET_NEW_TASK -> DraftTarget.NewTask(targetId)
                 TARGET_THREAD -> DraftTarget.Thread(targetId)
-                else -> error("未知草稿类型：$targetType")
+                else -> error(appText(R.string.format_unknown_draft_type, targetType))
             },
         )
 
@@ -462,6 +465,7 @@ private data class StoredAttachment(
 
 @Serializable
 private data class StoredThreadOptions(
+    val reasoningEffort: String? = null,
     val model: String?,
     val modelProvider: String?,
     val serviceTier: String?,
@@ -475,6 +479,7 @@ private data class StoredThreadOptions(
     val ephemeral: Boolean,
 ) {
     fun toDomain(): ThreadOptions = ThreadOptions(
+        reasoningEffort = reasoningEffort,
         model = model,
         modelProvider = modelProvider,
         serviceTier = serviceTier,
@@ -490,6 +495,7 @@ private data class StoredThreadOptions(
 
     companion object {
         fun from(value: ThreadOptions): StoredThreadOptions = StoredThreadOptions(
+            reasoningEffort = value.reasoningEffort,
             model = value.model,
             modelProvider = value.modelProvider,
             serviceTier = value.serviceTier,

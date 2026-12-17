@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 internal fun resolveChatMarkdownImageSource(link: String, cwd: String): ChatImageSource =
     when (val destination = resolveChatLink(link, cwd)) {
         is ChatLinkDestination.RemoteFile -> ChatImageSource.ServerFile(destination.target.path)
@@ -10,7 +13,7 @@ internal fun resolveChatMarkdownImageSource(link: String, cwd: String): ChatImag
                 value.startsWith("http:", ignoreCase = true) ||
                     value.startsWith("https:", ignoreCase = true) ||
                     value.startsWith("data:image/", ignoreCase = true),
-            ) { "仅支持 HTTP、HTTPS、图片 data URL 或远端文件路径" }
+            ) { appText(R.string.label_use_http_https_an_image_data_url_or_a) }
             ChatImageSource.Url(value)
         }
     }

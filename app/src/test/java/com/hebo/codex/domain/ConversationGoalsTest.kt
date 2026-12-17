@@ -17,9 +17,15 @@ class ConversationGoalsTest {
 
     @Test
     fun `真实目标清除会追加提示`() {
-        val result = conversationState().withGoal(null, announce = true)
+        val initial = conversationState().withGoal(null, announce = true)
+        assertTrue(initial.notices.isEmpty())
+        val active = ThreadGoal("实现", ThreadGoalStatus.ACTIVE, null, 0, 0)
+        val result = initial.withGoal(active, announce = false)
+            .withGoal(active.copy(tokensUsed = 42), announce = true)
+            .withGoal(null, announce = true)
+            .withGoal(null, announce = true)
 
-        assertEquals("目标已清除", result.notices.single().message)
+        assertEquals("持续任务目标已清除", result.notices.single().message)
     }
 
     @Test
@@ -35,7 +41,11 @@ class ConversationGoalsTest {
         val result = conversationState().withGoal(goal, announce = true)
 
         assertEquals(goal, result.goal)
-        assertEquals("目标已更新：完成实现", result.notices.single().message)
+        assertEquals("目标已设置：完成实现", result.notices.single().message)
+        val updated = result.withGoal(goal.copy(objective = "复核"), announce = true)
+        assertEquals("目标已更新：复核", updated.notices.last().message)
+        val complete = updated.withGoal(goal.copy(status = ThreadGoalStatus.COMPLETE), announce = true)
+        assertEquals("目标已完成", complete.notices.last().message)
     }
 
     private fun conversationState() = ConversationState(

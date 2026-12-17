@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.util.toUserFacingError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +56,7 @@ internal suspend fun MutableStateFlow<ConversationState>.loadTurnDetails(
         updateDetailsState(turnId, loadingState, TurnDetailsState.Unloaded)
         throw error
     } catch (error: Throwable) {
-        updateDetailsState(turnId, loadingState, TurnDetailsState.Failed(error.toUserFacingError("无法加载处理过程")))
+        updateDetailsState(turnId, loadingState, TurnDetailsState.Failed(error.toUserFacingError(appText(R.string.label_could_not_load_activity))))
     }
 }
 

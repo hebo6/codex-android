@@ -174,6 +174,16 @@ class ConversationItemsTest {
     }
 
     @Test
+    fun `刷新模型时不继承其他模型的推理强度`() {
+        val current = conversationState().copy(model = "a", reasoningEffort = "high")
+        val refreshed = conversationState().copy(model = "b")
+        val result = current.withRefreshedConversation(refreshed)
+        assertEquals("b", result.model)
+        assertEquals(null, result.reasoningEffort)
+        assertEquals("high", current.withRefreshedConversation(conversationState()).reasoningEffort)
+    }
+
+    @Test
     fun `前台刷新只替换会话快照字段`() {
         val current = conversationState(
             items = listOf(command("command-1", ActivityStatus.IN_PROGRESS)),

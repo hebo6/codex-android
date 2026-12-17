@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +82,7 @@ internal class ChatImageLoader(
         currentCoroutineContext().ensureActive()
         val bytes = when (source) {
             is ChatImageSource.ServerFile -> readRemoteFile(source.path)
-            is ChatImageSource.FileReference -> error("服务端未提供此图片的可读取地址，暂时无法预览")
+            is ChatImageSource.FileReference -> error(appText(R.string.label_the_server_did_not_provide_a_readable_image_url))
             is ChatImageSource.Url -> when {
                 source.value.startsWith("data:", ignoreCase = true) -> decodeChatImageDataUrl(source.value)
                 else -> readHttpImage(source.value)
@@ -106,11 +109,11 @@ internal fun decodeChatImageDataUrl(
     value: String,
     maxBytes: Int = MAX_CHAT_IMAGE_BYTES,
 ): ByteArray {
-    require(value.startsWith("data:", ignoreCase = true)) { "无效的图片 data URL" }
+    require(value.startsWith("data:", ignoreCase = true)) { appText(R.string.label_invalid_image_data_url) }
     val separator = value.indexOf(',')
-    require(separator >= 5) { "图片 data URL 缺少内容分隔符" }
+    require(separator >= 5) { appText(R.string.label_missing_data_url_separator) }
     val metadata = value.substring(5, separator).split(';')
-    require(metadata.first().startsWith("image/", ignoreCase = true)) { "data URL 内容不是图片" }
+    require(metadata.first().startsWith("image/", ignoreCase = true)) { appText(R.string.label_data_url_is_not_an_image) }
     val base64 = metadata.last().equals("base64", ignoreCase = true)
     val maxEncodedBytes = if (base64) ((maxBytes + 2L) / 3 * 4).toInt() else maxBytes
     val encoded = decodeDataUrlPayload(value, separator + 1, maxEncodedBytes)
@@ -127,14 +130,14 @@ private fun decodeDataUrlPayload(value: String, start: Int, maxBytes: Int): Byte
         require(output.size() < maxBytes) { IMAGE_SIZE_ERROR }
         val character = value[index]
         if (character == '%') {
-            require(index + 2 < value.length) { "图片 data URL 包含不完整的百分号编码" }
+            require(index + 2 < value.length) { appText(R.string.label_incomplete_percent_encoding_in_image_url) }
             val high = value[index + 1].digitToIntOrNull(16)
             val low = value[index + 2].digitToIntOrNull(16)
-            require(high != null && low != null) { "图片 data URL 包含无效的百分号编码" }
+            require(high != null && low != null) { appText(R.string.label_invalid_percent_encoding_in_image_url) }
             output.write(high * 16 + low)
             index += 3
         } else {
-            require(character.code <= 0x7f) { "图片 data URL 中的非 ASCII 字符必须使用百分号编码" }
+            require(character.code <= 0x7f) { appText(R.string.label_percent_encode_non_ascii_characters_in_image_urls) }
             output.write(character.code)
             index++
         }
@@ -145,7 +148,7 @@ private fun decodeDataUrlPayload(value: String, start: Int, maxBytes: Int): Byte
 private suspend fun readHttpImage(value: String): ByteArray {
     val uri = URI(value)
     require(uri.scheme.equals("http", ignoreCase = true) || uri.scheme.equals("https", ignoreCase = true)) {
-        "仅支持 HTTP、HTTPS 或 data URL 图片"
+        appText(R.string.label_use_an_http_https_or_data_url)
     }
     val connection = uri.toURL().openConnection() as HttpURLConnection
     connection.connectTimeout = HTTP_TIMEOUT_MILLIS
@@ -155,7 +158,7 @@ private suspend fun readHttpImage(value: String): ByteArray {
         continuation.invokeOnCancellation { connection.disconnect() }
         try {
             context.ensureActive()
-            require(connection.responseCode in 200..299) { "图片请求失败（HTTP ${connection.responseCode}）" }
+            require(connection.responseCode in 200..299) { appText(R.string.format_image_request_failed_http, connection.responseCode) }
             require(connection.contentLengthLong <= MAX_CHAT_IMAGE_BYTES) { IMAGE_SIZE_ERROR }
             val bytes = connection.inputStream.use { input ->
                 readChatImageBytes(input) { context.ensureActive() }
@@ -189,4 +192,4 @@ internal fun readChatImageBytes(
 private const val MAX_CHAT_IMAGE_BYTES = 16 * 1024 * 1024
 private const val MAX_THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
 private const val HTTP_TIMEOUT_MILLIS = 15_000
-private const val IMAGE_SIZE_ERROR = "图片超过 16 MiB 预览限制"
+private val IMAGE_SIZE_ERROR get() = appText(R.string.label_preview_limit_is_16_mib)

@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -78,6 +81,7 @@ data class ChatUiState(
     val draft: ChatDraft = ChatDraft(),
     val connectionStatus: ConnectionStatus = ConnectionStatus.Disconnected,
     val isLoading: Boolean = true,
+    val openFailure: String? = null,
     val isLoadingResources: Boolean = false,
     val isSendingDraft: Boolean = false,
     val isPreparingAttachment: Boolean = false,
@@ -133,7 +137,7 @@ class ChatViewModel(
             draftRepository.failures.collectLatest { failure ->
                 if (failure.key == draftKey) {
                     mutableState.update {
-                        it.copy(screenError = failure.error.toUserFacingError("保存草稿失败"))
+                        it.copy(screenError = failure.error.toUserFacingError(appText(R.string.label_could_not_save_draft)))
                     }
                 }
             }
@@ -153,6 +157,7 @@ class ChatViewModel(
 
     fun resumeConversation() {
         if (conversationJob != null) return
+        mutableState.update { it.copy(isLoading = it.conversation == null, openFailure = null) }
         val ready = CompletableDeferred<Unit>()
         conversationReady = ready
         loadModels()
@@ -187,7 +192,7 @@ class ChatViewModel(
                             draft = initialDraft ?: it.draft,
                             isLoading = false,
                             screenError = restoredResult.exceptionOrNull()
-                                ?.toUserFacingError("无法恢复草稿")
+                                ?.toUserFacingError(appText(R.string.label_could_not_restore_draft))
                                 ?: it.screenError,
                         )
                     }
@@ -195,10 +200,12 @@ class ChatViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
+                val failure = error.toUserFacingError(appText(R.string.label_cannot_open_conversation))
                 mutableState.update {
                     it.copy(
                         isLoading = false,
-                        screenError = error.toUserFacingError("无法打开会话"),
+                        openFailure = failure.summary,
+                        screenError = failure,
                     )
                 }
             } finally {
@@ -340,7 +347,7 @@ class ChatViewModel(
             isRunning = current.conversation?.isRunning == true,
         )
         val command = shellCommandFromInput(draft.message)
-        val validationError = blockReason ?: if (command == null) "Shell 命令不能为空" else null
+        val validationError = blockReason ?: if (command == null) appText(R.string.label_enter_a_shell_command) else null
         if (validationError != null) {
             reportInputError(IllegalArgumentException(validationError))
             return
@@ -363,7 +370,7 @@ class ChatViewModel(
         if (isShellCommandInput(draft.message)) return
         val input = draft.toInput()
         if (input.isEmpty()) return
-        submitDraft(draft, failureFeedback = "排队结果未确认，请刷新队列后再重试") {
+        submitDraft(draft, failureFeedback = appText(R.string.label_queue_status_unknown_refresh_before_retrying)) {
             repository.queueInput(serverId, threadId, input)
         }
     }
@@ -381,7 +388,7 @@ class ChatViewModel(
         if (conversation.isViewOnly || current.isSendingDraft || current.isPreparingAttachment ||
             current.connectionStatus !is ConnectionStatus.Connected || queue.loading || queue.stale || queue.error != null) return
         if (restoreToComposer && current.draft.hasContent) {
-            mutableState.update { it.copy(queueFeedback = "请先发送或清空输入框，再移回排队消息") }
+            mutableState.update { it.copy(queueFeedback = appText(R.string.label_send_or_clear_your_draft_before_restoring_a_queued)) }
             return
         }
         val entry = queue.entries.firstOrNull { it.id == entryId } ?: return
@@ -448,7 +455,7 @@ class ChatViewModel(
     }
 
     fun reportInputError(error: Throwable) {
-        mutableState.update { it.copy(screenError = error.toUserFacingError("无法添加输入")) }
+        mutableState.update { it.copy(screenError = error.toUserFacingError(appText(R.string.label_could_not_add_input))) }
     }
 
     fun interrupt() {
@@ -484,15 +491,15 @@ class ChatViewModel(
         if (queueBusy) return false
         val current = mutableState.value
         if (current.conversation?.isViewOnly == true) {
-            showError(IllegalStateException("此会话当前仅可查看"))
+            showError(IllegalStateException(appText(R.string.label_read_only_conversation)))
             return false
         }
         if (current.connectionStatus !is ConnectionStatus.Connected) {
-            showError(IllegalStateException("服务器已断开"))
+            showError(IllegalStateException(appText(R.string.label_server_disconnected)))
             return false
         }
         if (current.conversation?.isRunning == true) {
-            showError(IllegalStateException("当前任务结束后才能执行 Shell 命令"))
+            showError(IllegalStateException(appText(R.string.label_wait_for_the_task_to_finish_before_running_a)))
             return false
         }
         return runSuspendCatching {
@@ -535,7 +542,7 @@ class ChatViewModel(
             requireNotNull(
                 buildForkTurns(conversation.history.turns, conversation.activeTurnId)
                     .firstOrNull { it.turnId == requestedTurnId },
-            ) { "无法分叉未完成或不存在的回合：$requestedTurnId" }
+            ) { appText(R.string.format_cannot_fork_incomplete_or_missing_turn, requestedTurnId) }
         }
         val announcement = forkAnnouncement(conversation.title, turn)
         mutableState.update { it.copy(forkRequest = ForkRequest(lastTurnId)) }
@@ -597,7 +604,7 @@ class ChatViewModel(
                 it.copy(
                     inputResources = result.entries,
                     isLoadingResources = false,
-                    screenError = result.failure?.toUserFacingError("无法加载输入资源"),
+                    screenError = result.failure?.toUserFacingError(appText(R.string.label_could_not_load_input_resources)),
                 )
             }
         }
@@ -621,7 +628,7 @@ class ChatViewModel(
                         it.copy(
                             modelListState = previous
                                 ?.let(ModelListState::Ready)
-                                ?: ModelListState.Failed(error.toUserFacingError("无法加载模型")),
+                                ?: ModelListState.Failed(error.toUserFacingError(appText(R.string.label_could_not_load_models))),
                         )
                     }
                 }
@@ -720,7 +727,7 @@ class ChatViewModel(
                     runSuspendCatching { draftRepository.delete(draftKey) }
                         .onFailure { error ->
                             mutableState.update {
-                                it.copy(screenError = error.toUserFacingError("清理草稿失败"))
+                                it.copy(screenError = error.toUserFacingError(appText(R.string.label_could_not_clear_draft)))
                             }
                         }
                     queueWithdrawalCoordinator.draftChanged(draftKey)

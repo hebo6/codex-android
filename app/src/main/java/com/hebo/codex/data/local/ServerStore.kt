@@ -1,5 +1,8 @@
 package com.hebo.codex.data.local
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -47,8 +50,8 @@ class ServerStore(
     suspend fun addServer(profile: ServerProfile, token: String) {
         val encryptedToken = encrypt(token)
         update { current ->
-            require(current.servers.none { it.id == profile.id }) { "服务器 ID 已存在" }
-            require(profile.proxyId == null || current.proxies.any { it.id == profile.proxyId }) { "代理不存在" }
+            require(current.servers.none { it.id == profile.id }) { appText(R.string.label_duplicate_server_id) }
+            require(profile.proxyId == null || current.proxies.any { it.id == profile.proxyId }) { appText(R.string.label_proxy_not_found) }
             current.copy(
                 servers = current.servers + profile.toStored(encryptedToken),
                 activeServerId = profile.id,
@@ -59,8 +62,8 @@ class ServerStore(
     suspend fun updateServer(profile: ServerProfile, token: String) {
         val encryptedToken = encrypt(token)
         update { current ->
-            require(current.servers.any { it.id == profile.id }) { "服务器不存在" }
-            require(profile.proxyId == null || current.proxies.any { it.id == profile.proxyId }) { "代理不存在" }
+            require(current.servers.any { it.id == profile.id }) { appText(R.string.label_server_not_found_alt) }
+            require(profile.proxyId == null || current.proxies.any { it.id == profile.proxyId }) { appText(R.string.label_proxy_not_found) }
             current.copy(
                 servers = current.servers.map { server ->
                     if (server.id == profile.id) profile.toStored(encryptedToken) else server
@@ -84,13 +87,13 @@ class ServerStore(
 
     suspend fun selectServer(serverId: String) {
         update { current ->
-            require(current.servers.any { it.id == serverId }) { "服务器不存在" }
+            require(current.servers.any { it.id == serverId }) { appText(R.string.label_server_not_found_alt) }
             current.copy(activeServerId = serverId)
         }
     }
 
     suspend fun readToken(serverId: String): String {
-        val server = readStored().servers.singleOrNull { it.id == serverId } ?: error("服务器不存在")
+        val server = readStored().servers.singleOrNull { it.id == serverId } ?: error(appText(R.string.label_server_not_found_alt))
         return decrypt(server.token)
     }
 
@@ -98,8 +101,8 @@ class ServerStore(
         val encryptedCredential = credential?.let { encrypt(it) }
         requireCredential(profile.configuration, encryptedCredential)
         update { current ->
-            require(current.proxies.none { it.id == profile.id }) { "代理 ID 已存在" }
-            require(current.proxies.none { it.name.equals(profile.name, ignoreCase = true) }) { "代理名称已存在" }
+            require(current.proxies.none { it.id == profile.id }) { appText(R.string.label_duplicate_proxy_id) }
+            require(current.proxies.none { it.name.equals(profile.name, ignoreCase = true) }) { appText(R.string.label_proxy_name_already_exists) }
             current.copy(proxies = current.proxies + profile.toStored(encryptedCredential))
         }
     }
@@ -107,10 +110,10 @@ class ServerStore(
     suspend fun updateProxy(profile: ProxyProfile, credential: String?, clearCredential: Boolean) {
         val encryptedCredential = credential?.let { encrypt(it) }
         update { current ->
-            val previous = current.proxies.singleOrNull { it.id == profile.id } ?: error("代理不存在")
+            val previous = current.proxies.singleOrNull { it.id == profile.id } ?: error(appText(R.string.label_proxy_not_found))
             require(current.proxies.none {
                 it.id != profile.id && it.name.equals(profile.name, ignoreCase = true)
-            }) { "代理名称已存在" }
+            }) { appText(R.string.label_proxy_name_already_exists) }
             val reusable = previous.configuration.credentialKind() == profile.configuration.credentialKind()
             val resolvedCredential = when {
                 profile.configuration.credentialKind() == CredentialKind.NONE -> null
@@ -131,20 +134,20 @@ class ServerStore(
 
     suspend fun removeProxy(proxyId: String) {
         update { current ->
-            require(current.proxies.any { it.id == proxyId }) { "代理不存在" }
-            require(current.servers.none { it.proxyId == proxyId }) { "代理仍被服务器引用" }
+            require(current.proxies.any { it.id == proxyId }) { appText(R.string.label_proxy_not_found) }
+            require(current.servers.none { it.proxyId == proxyId }) { appText(R.string.label_proxy_still_in_use) }
             current.copy(proxies = current.proxies.filterNot { it.id == proxyId })
         }
     }
 
     suspend fun readProxyCredential(proxyId: String): String? {
-        val proxy = readStored().proxies.singleOrNull { it.id == proxyId } ?: error("代理不存在")
+        val proxy = readStored().proxies.singleOrNull { it.id == proxyId } ?: error(appText(R.string.label_proxy_not_found))
         return proxy.credential?.let { decrypt(it) }
     }
 
     suspend fun confirmSshHostKey(proxyId: String, record: SshHostKeyRecord) {
         updateProxyMetadata(proxyId) { proxy ->
-            require(proxy.configuration is StoredProxyConfiguration.Ssh) { "当前代理不是 SSH 代理" }
+            require(proxy.configuration is StoredProxyConfiguration.Ssh) { appText(R.string.label_not_an_ssh_proxy) }
             proxy.copy(
                 version = proxy.version + 1,
                 sshHostKey = record.toStored(),
@@ -177,7 +180,7 @@ class ServerStore(
         transform: (StoredProxy) -> StoredProxy,
     ) {
         update { current ->
-            require(current.proxies.any { it.id == proxyId }) { "代理不存在" }
+            require(current.proxies.any { it.id == proxyId }) { appText(R.string.label_proxy_not_found) }
             current.copy(
                 proxies = current.proxies.map { proxy ->
                     if (proxy.id == proxyId) transform(proxy) else proxy
@@ -368,7 +371,7 @@ private fun requireCredential(configuration: ProxyConfiguration, credential: Enc
         CredentialKind.SSH_PASSPHRASE,
         -> false
     }
-    require(!required || credential != null) { "当前认证方式需要凭据" }
+    require(!required || credential != null) { appText(R.string.label_credentials_required) }
 }
 
 private fun ServerProfile.toStored(token: EncryptedCredential): StoredServer = StoredServer(

@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.util.runSuspendCatching
 import com.hebo.codex.util.toUserFacingError
 import java.util.concurrent.ConcurrentHashMap
@@ -37,7 +40,7 @@ class QueueWithdrawalCoordinator(
     }
 
     fun withdraw(key: DraftKey, entryId: String, draftToRestore: ConversationDraft.Thread?): Boolean {
-        val target = key.target as? DraftTarget.Thread ?: error("只有会话支持撤回输入")
+        val target = key.target as? DraftTarget.Thread ?: error(appText(R.string.label_only_conversations_support_withdrawal))
         require(draftToRestore == null || draftToRestore.key == key)
         val state = mutableState(key)
         while (true) {
@@ -52,13 +55,13 @@ class QueueWithdrawalCoordinator(
                 }
                 if (existing.isFailure) {
                     state.update {
-                        it.copy(operationId = null, error = operationError("无法读取当前草稿，消息尚未撤回", existing.exceptionOrNull()!!))
+                        it.copy(operationId = null, error = operationError(appText(R.string.label_cannot_read_draft_message_remains_queued), existing.exceptionOrNull()!!))
                     }
                     return@launch
                 }
                 if (existing.getOrNull()?.hasContent() == true) {
                     state.update {
-                        it.copy(operationId = null, feedback = "请先发送或清空输入框，再移回排队消息")
+                        it.copy(operationId = null, feedback = appText(R.string.label_send_or_clear_your_draft_before_restoring_a_queued))
                     }
                     return@launch
                 }
@@ -69,19 +72,19 @@ class QueueWithdrawalCoordinator(
                 state.update {
                     it.copy(
                         operationId = null,
-                        error = operationError("撤回结果未确认，请刷新队列后再操作", deletion.exceptionOrNull()!!),
+                        error = operationError(appText(R.string.label_withdrawal_unconfirmed_refresh_the_queue_first), deletion.exceptionOrNull()!!),
                     )
                 }
                 return@launch
             }
             if (!deletion.getOrThrow()) {
                 state.update {
-                    it.copy(operationId = null, feedback = "未撤回：消息已开始执行或已被其他客户端撤回")
+                    it.copy(operationId = null, feedback = appText(R.string.label_already_running_or_withdrawn_by_another_client))
                 }
                 return@launch
             }
             if (draftToRestore == null) {
-                state.update { it.copy(operationId = null, feedback = "消息已撤销") }
+                state.update { it.copy(operationId = null, feedback = appText(R.string.label_message_withdrawn)) }
                 return@launch
             }
 
@@ -91,7 +94,7 @@ class QueueWithdrawalCoordinator(
                     operationId = null,
                     restoredDraft = draftToRestore,
                     error = saved.exceptionOrNull()?.let { error ->
-                        operationError("消息已撤回，保存草稿失败；内容已保留，请勿清除草稿", error)
+                        operationError(appText(R.string.label_message_withdrawn_draft_save_failed_keep_the_recovered_text), error)
                     },
                 )
             }

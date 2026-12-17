@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -50,69 +53,69 @@ internal fun RuntimeStatusPanel(
         expanded = expanded,
         onExpandedChange = { expanded = it },
     ) {
-        if (!connected) RuntimeText("连接已断开，显示最后同步状态")
+        if (!connected) RuntimeText(stringResource(R.string.label_offline_showing_last_synced_state))
         conversation.tokenUsage?.let { usage ->
-            RuntimeCard("上下文与 Token") {
-                if (runtimeStatus.tokenUsageStale && connected) RuntimeText("用量待同步，显示最后收到的数据")
+            RuntimeCard(appText(R.string.label_context_and_tokens)) {
+                if (runtimeStatus.tokenUsageStale && connected) RuntimeText(stringResource(R.string.label_usage_pending_showing_last_known_values))
                 RuntimeTokenUsage(usage, presentation.contextRemaining)
             }
         }
         presentation.goal?.let { goal ->
-            RuntimeCard("会话目标 · ${stringResource(goal.status.displayLabelRes)}") {
+            RuntimeCard(appText(R.string.format_conversation_goal, stringResource(goal.status.displayLabelRes))) {
                 RuntimeText(goal.objective)
-                if (runtimeStatus.goalStale && connected) RuntimeText("目标状态待重新同步")
+                if (runtimeStatus.goalStale && connected) RuntimeText(stringResource(R.string.label_waiting_for_goal_sync))
                 val remaining = runtimeRemainingTokens(goal.tokensUsed, goal.tokenBudget)
                 if (remaining != null) {
-                    RuntimeRemaining("目标预算", remaining)
+                    RuntimeRemaining(appText(R.string.label_goal_budget), remaining)
                 } else {
-                    RuntimeText("已使用 ${formatCompactCount(goal.tokensUsed)} Token · 未设置预算")
+                    RuntimeText(stringResource(R.string.format_tokens_used_no_budget, formatCompactCount(goal.tokensUsed)))
                 }
-                RuntimeText("已运行 ${formatDurationSeconds(goal.timeUsedSeconds)}")
+                RuntimeText(stringResource(R.string.format_elapsed, formatDurationSeconds(goal.timeUsedSeconds)))
             }
         }
         if (conversation.pendingRequests.isNotEmpty()) {
-            RuntimeText("${conversation.pendingRequests.size} 个请求等待处理")
+            RuntimeText(stringResource(R.string.format_pending_requests, conversation.pendingRequests.size))
         }
         runtimeStatus.diffs.forEachIndexed { index, diff ->
             key(diff.turnId) {
-                RuntimeCard(if (diff.turnId == conversation.activeTurnId) "本轮汇总变更" else "回合汇总变更 ${index + 1}") {
-                    if (diff.stale && connected) RuntimeText("变更待同步，显示最后收到的数据")
+                RuntimeCard(if (diff.turnId == conversation.activeTurnId) appText(R.string.label_turn_changes) else appText(R.string.format_changes_for_turn, index + 1)) {
+                    if (diff.stale && connected) RuntimeText(stringResource(R.string.label_changes_pending_showing_last_known_values))
                     TurnDiffSummary(diff)
                 }
             }
         }
         presentation.error?.let { error ->
-            RuntimeCard("请求未完成", attention = true) {
+            RuntimeCard(appText(R.string.label_request_incomplete), attention = true) {
                 RuntimeText(error.summary, attention = true)
-                error.technicalDetails?.let { RuntimeDetail("查看详情", it) }
+                error.technicalDetails?.let { RuntimeDetail(appText(R.string.label_details), it) }
             }
         }
         presentation.records.asReversed().forEach { activity ->
             key(activity.id) {
                 val terminalInput = activity.terminalInput
                 RuntimeCard(
-                    "${activity.title} · ${if (terminalInput == null) activity.status.label else "已发送"}",
+                    "${activity.title} · ${if (terminalInput == null) activity.status.label else appText(R.string.label_sent)}",
                     attention = activity.status == RuntimeActivityStatus.FAILED || activity.status == RuntimeActivityStatus.WARNING,
                 ) {
                     if (terminalInput == null) {
                         if (activity.detail.isNotBlank()) RuntimeText(activity.detail)
-                        activity.text?.let { RuntimeDetail("查看详情", it, activity.truncated) }
-                        if (activity.truncated && activity.text == null) RuntimeText("内容较长，仅展示保留的片段")
+                        activity.text?.let { RuntimeDetail(appText(R.string.label_details), it, activity.truncated) }
+                        if (activity.truncated && activity.text == null) RuntimeText(stringResource(R.string.label_only_a_retained_excerpt_is_shown))
                     } else {
                         TerminalInputDetails(
                             input = terminalInput,
                             command = terminalInputCommand(terminalInput, conversation.items),
                         )
-                        if (activity.truncated) RuntimeText("输入较长，仅展示保留的片段")
+                        if (activity.truncated) RuntimeText(stringResource(R.string.label_only_part_of_the_input_is_shown))
                     }
                 }
             }
         }
         conversation.notices.asReversed().forEach { notice ->
             key(notice.id) {
-                RuntimeCard(if (notice.requiresAttention) "需注意" else "通知", attention = notice.requiresAttention) {
+                RuntimeCard(if (notice.requiresAttention) appText(R.string.label_needs_attention) else appText(R.string.label_notification), attention = notice.requiresAttention) {
                     RuntimeText(notice.message, attention = notice.requiresAttention)
-                    notice.technicalDetails?.let { RuntimeDetail("查看详情", it) }
+                    notice.technicalDetails?.let { RuntimeDetail(appText(R.string.label_details), it) }
                 }
             }
         }
@@ -122,15 +125,15 @@ internal fun RuntimeStatusPanel(
 @Composable
 private fun RuntimeTokenUsage(usage: TokenUsage, remaining: RuntimeRemainingTokens?) {
     if (remaining == null) {
-        RuntimeText("服务器未提供上下文窗口大小")
+        RuntimeText(stringResource(R.string.label_no_context_window_size_provided))
     } else {
-        RuntimeRemaining("上下文", remaining)
+        RuntimeRemaining(appText(R.string.label_context), remaining)
     }
-    RuntimeMetric("最近一次输入", usage.last.inputTokens)
-    RuntimeMetric("最近一次输出", usage.last.outputTokens)
-    RuntimeMetric("其中缓存输入", usage.last.cachedInputTokens)
-    RuntimeMetric("其中推理输出", usage.last.reasoningOutputTokens)
-    RuntimeMetric("累计 Token", usage.total.totalTokens)
+    RuntimeMetric(appText(R.string.label_latest_input), usage.last.inputTokens)
+    RuntimeMetric(appText(R.string.label_latest_output), usage.last.outputTokens)
+    RuntimeMetric(appText(R.string.label_cached_input), usage.last.cachedInputTokens)
+    RuntimeMetric(appText(R.string.label_reasoning_output), usage.last.reasoningOutputTokens)
+    RuntimeMetric(appText(R.string.label_total_tokens), usage.total.totalTokens)
 }
 
 @Composable
@@ -149,7 +152,7 @@ private fun RuntimeMetric(label: String, value: Long) {
 @Composable
 private fun RuntimeRemaining(label: String, remaining: RuntimeRemainingTokens) {
     RuntimeText(
-        "${label}剩余 ${formatCompactCount(remaining.tokens)} / ${formatCompactCount(remaining.total)} Token · ${remaining.percent}%",
+        appText(R.string.format_remaining_tokens, label, formatCompactCount(remaining.tokens), formatCompactCount(remaining.total), remaining.percent),
     )
     RemainingLinearProgressIndicator(
         remainingRatio = remaining.ratio,
@@ -195,7 +198,7 @@ private fun RuntimeDetail(title: String, text: String, truncated: Boolean = fals
     var expanded by remember(title) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }) {
         Text(
-            if (expanded) "收起$title" else title,
+            if (expanded) appText(R.string.format_collapse, title) else title,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -207,7 +210,7 @@ private fun RuntimeDetail(title: String, text: String, truncated: Boolean = fals
             fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (truncated) RuntimeText("内容较长，仅展示保留的片段")
+        if (truncated) RuntimeText(stringResource(R.string.label_only_a_retained_excerpt_is_shown))
     }
 }
 
@@ -250,23 +253,23 @@ internal fun runtimeStatusPresentation(
         conversation.notices.count { it.requiresAttention } +
         (if (error != null) 1 else 0)
     val summary = buildList {
-        add("运行状态")
+        add(appText(R.string.label_runtime_status))
         when {
-            !connected -> add("待同步")
-            runtimeStatus.tokenUsageStale && conversation.tokenUsage != null -> add("上下文待同步")
-            remaining != null -> add("上下文剩余 ${remaining.percent}%")
+            !connected -> add(appText(R.string.label_sync_pending))
+            runtimeStatus.tokenUsageStale && conversation.tokenUsage != null -> add(appText(R.string.label_context_sync_pending))
+            remaining != null -> add(appText(R.string.format_context_remaining, remaining.percent))
         }
-        if (attentionCount > 0) add("$attentionCount 项需注意")
+        if (attentionCount > 0) add(appText(R.string.format_needs_attention, attentionCount))
     }.joinToString(" · ")
     return RuntimeStatusPresentation(summary, remaining, goal, records, error)
 }
 
 private val RuntimeActivityStatus.label: String
     get() = when (this) {
-        RuntimeActivityStatus.RUNNING -> "进行中"
-        RuntimeActivityStatus.COMPLETED -> "已完成"
-        RuntimeActivityStatus.FAILED -> "失败"
-        RuntimeActivityStatus.WARNING -> "需注意"
-        RuntimeActivityStatus.UNKNOWN -> "状态待同步"
-        RuntimeActivityStatus.INFO -> "已更新"
+        RuntimeActivityStatus.RUNNING -> appText(R.string.label_in_progress)
+        RuntimeActivityStatus.COMPLETED -> appText(R.string.label_completed)
+        RuntimeActivityStatus.FAILED -> appText(R.string.label_failed)
+        RuntimeActivityStatus.WARNING -> appText(R.string.label_needs_attention)
+        RuntimeActivityStatus.UNKNOWN -> appText(R.string.label_status_sync_pending)
+        RuntimeActivityStatus.INFO -> appText(R.string.label_updated)
     }

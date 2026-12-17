@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.ThreadHistoryMode
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -29,7 +32,7 @@ class ProtocolException(message: String, cause: Throwable? = null) : Exception(m
 
 class UnsupportedThreadHistoryModeException(
     val historyMode: ThreadHistoryMode,
-) : Exception("不支持 ${historyMode.name.lowercase()} 历史格式")
+) : Exception(appText(R.string.format_unsupported_history_format, historyMode.name.lowercase()))
 
 class ConnectionException(
     message: String,

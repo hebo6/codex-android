@@ -1,5 +1,8 @@
 package com.hebo.codex.data.local
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -32,7 +35,7 @@ class CredentialCipher {
 
     fun decrypt(credential: EncryptedCredential): String {
         val key = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-            ?: error("设备密钥不存在，无法读取加密凭据")
+            ?: error(appText(R.string.label_device_key_missing_cannot_decrypt_credentials))
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(
             Cipher.DECRYPT_MODE,

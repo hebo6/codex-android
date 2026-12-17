@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 data class RuntimeStatus(
     val records: List<RuntimeActivity> = emptyList(),
     val diffs: List<RuntimeDiff> = emptyList(),
@@ -79,7 +82,7 @@ fun RuntimeStatus.reduce(event: RuntimeStatusEvent): RuntimeStatus = when (event
         val stdin = previous?.terminalInput?.stdin.orEmpty() + event.input.stdin
         val activity = RuntimeActivity(
             id = id,
-            title = "终端输入",
+            title = appText(R.string.label_terminal_input),
             detail = "",
             status = RuntimeActivityStatus.INFO,
             turnId = event.turnId,

@@ -28,6 +28,15 @@ class ChatOptionsPresentationTest {
         )
     }
 
+    @Test
+    fun sessionSettingsOnlyFillMatchingDraft() {
+        val models = listOf(model())
+        assertEquals("GPT-5 · high", composerModelLabel(null, null, models, "gpt-5", "high"))
+        assertEquals("GPT-5 · low", composerModelLabel(null, "low", models, "gpt-5", "high"))
+        assertEquals("other · 深度未指定", composerModelLabel("other", null, models, "gpt-5", "high"))
+        assertEquals("服务端默认 · 深度未指定", composerModelLabel(null, null, models))
+    }
+
     private fun model(reasoningEfforts: List<OptionValue> = emptyList()) = ModelOption(
         id = "gpt-5",
         model = "gpt-5",

@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -116,10 +120,10 @@ private fun AsyncQuestion(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .focusRequester(titleFocusRequester)
-                    .semantics { stateDescription = if (expanded) "已展开" else "已收起" }
+                    .semantics { stateDescription = if (expanded) appText(R.string.label_expanded) else appText(R.string.label_collapsed) }
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = if (expanded) "收起问题" else "展开问题",
+                        onClickLabel = if (expanded) appText(R.string.label_collapse_question) else appText(R.string.label_expand_question),
                         onClick = { if (expanded) collapse() else expanded = true },
                     )
                     .padding(12.dp),
@@ -158,7 +162,7 @@ private fun AsyncQuestion(
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            label = { Text("自定义回复") },
+                            label = { Text(stringResource(R.string.label_custom_reply)) },
                             enabled = !sending,
                             minLines = 2,
                             maxLines = 5,
@@ -167,7 +171,7 @@ private fun AsyncQuestion(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             if (hasOptions) {
                                 TextButton(onClick = { showCustomReply = false }, enabled = !sending) {
-                                    Text("收起自定义回复")
+                                    Text(stringResource(R.string.label_hide_custom_reply))
                                 }
                             }
                             TextButton(
@@ -179,22 +183,22 @@ private fun AsyncQuestion(
                                 },
                                 enabled = enabled && draft.isNotBlank(),
                             ) {
-                                Text("发送回复")
+                                Text(stringResource(R.string.label_send_reply))
                             }
                         }
                     } else {
                         TextButton(onClick = { showCustomReply = true }, enabled = !sending) {
-                            Text("自定义回复")
+                            Text(stringResource(R.string.label_custom_reply))
                         }
                         Text(
-                            "点击选项直接发送",
+                            appText(R.string.label_tap_an_option_to_send),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (sending || hasError) {
                         Text(
-                            text = if (sending) "发送中…" else "发送结果未确认，请检查聊天记录后再重试",
+                            text = if (sending) appText(R.string.label_sending) else appText(R.string.label_delivery_unconfirmed_check_the_conversation_before_retrying),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

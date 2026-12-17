@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,9 +77,9 @@ internal fun ChatImageThumbnail(
             failed -> Icon(
                 Icons.Rounded.BrokenImage,
                 contentDescription = if (source is ChatImageSource.FileReference) {
-                    "图片暂不可预览"
+                    appText(R.string.label_preview_unavailable)
                 } else {
-                    "缩略图加载失败，点击预览重试"
+                    appText(R.string.label_thumbnail_failed_tap_to_retry)
                 },
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
@@ -101,7 +105,7 @@ internal fun ChatImagePreviewDialog(
     LaunchedEffect(source, imageLoader, attempt) {
         runSuspendCatching { imageLoader.loadPreview(source) }
             .onSuccess { preview = it }
-            .onFailure { error = it.message ?: "无法加载图片" }
+            .onFailure { error = it.message ?: appText(R.string.label_could_not_load_image) }
     }
 
     Dialog(
@@ -123,9 +127,9 @@ internal fun ChatImagePreviewDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "关闭图片预览")
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.label_close_preview))
                     }
-                    Text("图片预览", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.label_image_preview), style = MaterialTheme.typography.titleMedium)
                 }
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     val content = preview
@@ -133,12 +137,12 @@ internal fun ChatImagePreviewDialog(
                     when {
                         content is RemotePreview.Image -> ZoomableRemoteImage(
                             image = content,
-                            contentDescription = "图片预览",
+                            contentDescription = stringResource(R.string.label_image_preview),
                             onZoomedChange = {},
                         )
                         content is RemotePreview.Svg -> ZoomableRemoteSvg(
                             svg = content,
-                            contentDescription = "图片预览",
+                            contentDescription = stringResource(R.string.label_image_preview),
                             onZoomedChange = {},
                         )
                         failure != null -> Column(
@@ -149,7 +153,7 @@ internal fun ChatImagePreviewDialog(
                             Text(failure, textAlign = TextAlign.Center)
                             if (source !is ChatImageSource.FileReference) {
                                 TextButton(onClick = { attempt++ }) {
-                                    Text("重试", color = Color.White)
+                                    Text(stringResource(R.string.label_retry), color = Color.White)
                                 }
                             }
                         }

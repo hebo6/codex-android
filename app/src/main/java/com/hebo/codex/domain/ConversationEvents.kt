@@ -64,7 +64,7 @@ internal fun ConversationState.reduceConversationEvent(
         )
     }
 
-    is ConversationEvent.NameUpdated -> copy(title = event.name ?: title)
+    is ConversationEvent.NameUpdated -> copy(title = event.name ?: title, hasPlaceholderTitle = event.name == null && hasPlaceholderTitle)
     is ConversationEvent.Closed -> copy(
         activeItemKeys = emptySet(),
         isRunning = false,

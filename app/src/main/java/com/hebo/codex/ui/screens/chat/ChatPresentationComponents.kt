@@ -1,5 +1,7 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,7 +80,7 @@ internal fun UserMessage(
                                 Surface(
                                     onClick = { onPreviewImage(imageSource) },
                                     modifier = Modifier.size(112.dp).semantics {
-                                        contentDescription = "预览图片"
+                                        contentDescription = appText(R.string.label_preview_image)
                                     },
                                     shape = MaterialTheme.shapes.medium,
                                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -164,10 +166,10 @@ private fun MessagePartLabel(part: UserMessagePart) {
 @Composable
 internal fun CommandActionView(action: CommandAction) {
     val title = when (action) {
-        is CommandAction.Read -> "读取 ${action.name}"
-        is CommandAction.ListFiles -> "列出目录内容"
-        is CommandAction.Search -> action.query?.let { "搜索“$it”" } ?: "搜索内容"
-        is CommandAction.Unknown -> "运行未识别的命令"
+        is CommandAction.Read -> appText(R.string.format_read, action.name)
+        is CommandAction.ListFiles -> appText(R.string.label_list_directory)
+        is CommandAction.Search -> action.query?.let { appText(R.string.format_search, it) } ?: appText(R.string.label_search_contents)
+        is CommandAction.Unknown -> appText(R.string.label_run_an_unrecognized_command)
     }
     val detail = when (action) {
         is CommandAction.Read -> action.path
@@ -211,22 +213,22 @@ internal fun PermissionSummary(permissions: RequestedPermissions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         permissions.networkEnabled?.let { enabled ->
             PermissionLine(
-                title = if (enabled) "访问网络" else "保持网络隔离",
-                detail = if (enabled) "允许命令连接外部网络" else "不授予网络访问权限",
+                title = if (enabled) appText(R.string.label_access_network) else appText(R.string.label_keep_network_isolated),
+                detail = if (enabled) appText(R.string.label_allow_external_network_access) else appText(R.string.label_deny_network_access),
             )
         }
         permissions.fileSystem?.entries.orEmpty().forEach { entry ->
             PermissionLine(
                 title = when (entry.access) {
-                    FileSystemAccessMode.READ -> "读取文件"
-                    FileSystemAccessMode.WRITE -> "修改文件"
-                    FileSystemAccessMode.DENY -> "禁止访问"
+                    FileSystemAccessMode.READ -> appText(R.string.label_read_files)
+                    FileSystemAccessMode.WRITE -> appText(R.string.label_modify_files)
+                    FileSystemAccessMode.DENY -> appText(R.string.label_deny_access)
                 },
                 detail = entry.target.label(),
             )
         }
         permissions.fileSystem?.globScanMaxDepth?.let {
-            PermissionLine("目录扫描深度", "$it 层")
+            PermissionLine(appText(R.string.label_directory_scan_depth), appText(R.string.format_depth, it))
         }
         ExpandableTechnicalDetails(permissions.responseJson)
     }
@@ -247,11 +249,11 @@ private fun PermissionLine(title: String, detail: String) {
 
 private fun FileSystemPermissionTarget.label(): String = when (this) {
     is FileSystemPermissionTarget.Path -> path
-    is FileSystemPermissionTarget.GlobPattern -> "匹配 $pattern"
-    FileSystemPermissionTarget.Root -> "整个文件系统"
-    FileSystemPermissionTarget.Minimal -> "最小运行目录"
-    is FileSystemPermissionTarget.ProjectRoots -> subpath?.let { "所有项目的 $it" } ?: "所有项目目录"
-    FileSystemPermissionTarget.TempDirectory -> "系统临时目录"
+    is FileSystemPermissionTarget.GlobPattern -> appText(R.string.format_match, pattern)
+    FileSystemPermissionTarget.Root -> appText(R.string.label_entire_file_system)
+    FileSystemPermissionTarget.Minimal -> appText(R.string.label_minimal_runtime_directory)
+    is FileSystemPermissionTarget.ProjectRoots -> subpath?.let { appText(R.string.format_in_all_projects, it) } ?: appText(R.string.label_all_projects)
+    FileSystemPermissionTarget.TempDirectory -> appText(R.string.label_system_temp_directory)
     FileSystemPermissionTarget.SlashTmp -> "/tmp"
     is FileSystemPermissionTarget.Unknown -> listOfNotNull(path, subpath).joinToString("/")
 }

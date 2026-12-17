@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import android.content.ClipData
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -72,13 +76,13 @@ internal fun ShellCommandBlock(command: String) {
             buildShellHighlightedText(displayCommand, darkTheme)
         }
     }
-    CodeTextSurface(highlightedCommand, title = "命令")
+    CodeTextSurface(highlightedCommand, title = appText(R.string.label_command))
 }
 
 @Composable
 internal fun TerminalOutputBlock(output: String) {
     val text = remember(output) { AnnotatedString(output) }
-    CodeTextSurface(text, title = "完整终端输出", previewFromEnd = true)
+    CodeTextSurface(text, title = appText(R.string.label_full_terminal_output), previewFromEnd = true)
 }
 
 @Composable
@@ -103,7 +107,7 @@ internal fun FileDiffBlock(change: ChangedFile) {
             metadataColor = metadataColor,
         )
     }
-    CodeTextSurface(text, title = "完整文件差异")
+    CodeTextSurface(text, title = appText(R.string.label_full_diff))
 }
 
 @Composable
@@ -135,7 +139,7 @@ private fun CodeTextSurface(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                CopyTextIconButton(text.text, "复制$title")
+                CopyTextIconButton(text.text, appText(R.string.format_copy, title))
             }
             SelectionContainer {
                 Text(
@@ -150,7 +154,7 @@ private fun CodeTextSurface(
             }
             if (isTruncated) {
                 TextButton(onClick = { showFullText = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("查看全部 ${formatCount(lineCount.toLong())} 行")
+                    Text(stringResource(R.string.format_show_all_lines, formatCount(lineCount.toLong())))
                 }
             }
         }
@@ -172,11 +176,11 @@ internal fun FullCodeDialog(title: String, text: AnnotatedString, onDismiss: () 
                     title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Rounded.Close, contentDescription = "关闭")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.label_close))
                         }
                     },
                     actions = {
-                        CopyTextIconButton(text.text, "复制$title")
+                        CopyTextIconButton(text.text, appText(R.string.format_copy, title))
                     },
                 )
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

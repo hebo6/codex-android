@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.ConversationItem
 
 internal fun ConversationItem.Reasoning.appendSummaryDelta(
@@ -27,15 +30,15 @@ private fun List<String>.appendIndexedDelta(
     delta: String,
     fieldName: String,
 ): List<String> = when {
-    index < 0 -> throw ProtocolException("协议字段 $fieldName 不能为负数")
+    index < 0 -> throw ProtocolException(appText(R.string.format_expected_a_nonnegative_value_for, fieldName))
     index < size -> toMutableList().apply { this[index] += delta }
     index == size -> this + delta
-    else -> throw ProtocolException("协议字段 $fieldName 跳过了尚未创建的分段")
+    else -> throw ProtocolException(appText(R.string.format_missing_segment_for, fieldName))
 }
 
 private fun List<String>.ensureIndexedPart(index: Int, fieldName: String): List<String> = when {
-    index < 0 -> throw ProtocolException("协议字段 $fieldName 不能为负数")
+    index < 0 -> throw ProtocolException(appText(R.string.format_expected_a_nonnegative_value_for, fieldName))
     index < size -> this
     index == size -> this + ""
-    else -> throw ProtocolException("协议字段 $fieldName 跳过了尚未创建的分段")
+    else -> throw ProtocolException(appText(R.string.format_missing_segment_for, fieldName))
 }

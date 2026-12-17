@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 internal val ConversationItem.key: ConversationItemKey
     get() = ConversationItemKey(turnId, id)
 
@@ -46,7 +49,7 @@ internal fun ConversationState.withRestoredConversation(
     restored: ConversationState,
 ): ConversationState {
     require(serverId == restored.serverId && threadId == restored.threadId) {
-        "恢复状态不属于当前会话"
+        appText(R.string.label_restored_state_belongs_to_a_different_conversation)
     }
     val restoredTurnIds = restored.history.turns.mapTo(mutableSetOf(), ConversationTurn::id)
     val firstSharedTurnIndex = history.turns.indexOfFirst { it.id in restoredTurnIds }
@@ -121,7 +124,11 @@ internal fun ConversationState.withRefreshedConversation(
     val merged = withRestoredConversation(refreshed)
     return copy(
         serverName = merged.serverName,
+        model = refreshed.model ?: model,
+        reasoningEffort = refreshed.reasoningEffort
+            ?: reasoningEffort.takeIf { refreshed.model == null || refreshed.model == model },
         title = merged.title,
+        hasPlaceholderTitle = refreshed.hasPlaceholderTitle,
         cwd = merged.cwd,
         parentThreadId = merged.parentThreadId,
         agentNickname = merged.agentNickname,

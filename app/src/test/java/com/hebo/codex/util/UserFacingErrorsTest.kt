@@ -11,6 +11,13 @@ import org.junit.Test
 
 class UserFacingErrorsTest {
     @Test
+    fun writerConflictRequiresSpecificMessage() {
+        val conflict = RpcException(-32600, "thread abc already has an active writer", null)
+        assertTrue(conflict.toUserFacingError().summary.contains("其他客户端"))
+        assertFalse(RpcException(-32600, "invalid request", null).toUserFacingError().summary.contains("其他客户端"))
+    }
+
+    @Test
     fun rpcDetailsDoNotBecomePrimaryMessage() {
         val rawMessage = "Method thread/example is not available"
         val error = RpcException(-32601, rawMessage, JsonNull).toUserFacingError()

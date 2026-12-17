@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,11 +64,11 @@ internal fun BackgroundCommandsPanel(
         title = if (visibleCommands.isEmpty()) {
             requireNotNull(error).summary
         } else {
-            "${visibleCommands.size} 个命令正在后台运行 · ${
-                formatBackgroundCommandDuration(
-                    visibleCommands.maxOf { nowMillis - it.observedAtMillis },
-                )
-            }"
+            appText(
+                R.string.format_background_commands,
+                visibleCommands.size,
+                formatBackgroundCommandDuration(visibleCommands.maxOf { nowMillis - it.observedAtMillis }),
+            )
         },
         icon = Icons.Rounded.Terminal,
         expanded = expanded,
@@ -118,7 +122,7 @@ private fun BackgroundCommandRow(
                     Spacer(Modifier.width(8.dp))
                 } else {
                     TextButton(onClick = onTerminate, enabled = canTerminate) {
-                        Text("终止")
+                        Text(stringResource(R.string.label_terminate))
                     }
                 }
             }
@@ -138,8 +142,8 @@ internal fun formatBackgroundCommandDuration(durationMillis: Long): String {
     val minutes = totalSeconds % 3_600L / 60L
     val seconds = totalSeconds % 60L
     return when {
-        hours > 0 -> "${hours} 小时 ${minutes} 分"
-        minutes > 0 -> "${minutes} 分 ${seconds} 秒"
-        else -> "${seconds} 秒"
+        hours > 0 -> appText(R.string.format_h_m_alt, hours, minutes)
+        minutes > 0 -> appText(R.string.format_m_s_alt, minutes, seconds)
+        else -> appText(R.string.format_s, seconds)
     }
 }
