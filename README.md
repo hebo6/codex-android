@@ -1,6 +1,8 @@
 # Codex Android
 
-Codex Android 是基于 Codex app-server 的非官方原生 Android 客户端，让你可以通过 Android 设备连接并操作自己的 Codex 服务端
+[English](README.en.md) · [连接指南](docs/connection-guide.md)
+
+Codex Android 是一款非官方原生 Android 客户端。连接电脑上的 Codex App Server 后，你可以在手机上新建任务、继续会话、审批操作和查看代码差异。命令和文件操作在电脑上执行。
 
 > [!WARNING]
 > 本项目不是 OpenAI 官方产品，与 OpenAI 没有关联或背书
@@ -18,14 +20,14 @@ Codex Android 是基于 Codex app-server 的非官方原生 Android 客户端，
 ## 项目状态
 
 - 最低支持 Android 8.0（API 26）
-- 可从 [GitHub Releases](https://github.com/hebo6/codex-android/releases/latest) 下载正式 APK
+- 在[本仓库的 Releases](https://github.com/ligb888/codex-android/releases) 查看已发布的 APK。若尚未发布，可按[构建](#构建)说明从源码生成 APK。
 - app-server WebSocket 传输本身仍是实验性接口，不建议用于生产环境
 
 ## 功能
 
 - 添加、编辑、删除并切换多个 Codex 服务端
 - 使用 Android Keystore 加密保存 capability token
-- 按项目组织、搜索、恢复、重命名、分叉、归档和删除会话
+- 按项目分组或按列表显示会话，记住上次的显示方式。支持搜索、恢复、重命名、分叉、归档和删除会话
 - 保存新任务和会话草稿，并选择服务端项目目录提交任务
 - 流式展示回复、推理、计划、命令执行、文件修改和工具活动
 - 在历史消息内快捷回复异步提问，并接收后台提问通知
@@ -33,28 +35,30 @@ Codex Android 是基于 Codex app-server 的非官方原生 Android 客户端，
 - 按文件查看本轮汇总差异，并区分终端输入与命令输出
 - 查看子代理的任务、状态与结果，打开子会话并返回父会话
 - 处理命令、文件、权限审批、用户问题和 MCP 确认请求
-- 配置模型、推理强度、人格、审批策略、审批者和沙箱权限
+- 配置模型、思考深度、人格、审批策略、审批者和沙箱权限。新任务按服务器记住模型和思考深度
 - 支持设备图片、图片地址、Skills、Apps、Plugins、快捷短语和 Shell 输入
 - 预览、保存和分享服务端文件与图片
 - 查看账号、使用额度和 Token 用量，并管理 Skills、Plugins 与 MCP 服务
 - 支持任务完成与待审批通知
-- 自动适配浅色和深色主题
+- 支持中文、英文和浅色、深色外观。首次启动根据系统设置选择，之后可在侧栏「⋮ → 设置」中更改
 
 ## 使用要求
 
 - 运行应用需要 Android 8.0 或更高版本
 - 服务端需要提供与当前客户端兼容的 Codex app-server
 - Android 设备需要能够访问服务端 WebSocket 地址
-- 非本机连接需要使用 TLS、SSH 端口转发或其他可信网络通道
+- 手机与电脑需在同一可信局域网内，或通过加密通道连接
 
 ## 配置服务端
 
-参阅 [Ubuntu、Windows 和 macOS 连接指南](docs/connection-guide.md)，按电脑系统配置加密私网与能力令牌，启动 Codex App Server 后，在安卓端测试连接并新建会话。
+1. 在电脑上确认 Codex CLI 能正常对话，按[连接指南](docs/connection-guide.md)生成令牌并启动服务。
+2. 在手机侧栏选择「添加服务器」，填写电脑的 WebSocket 地址和能力令牌，测试连接后保存。
+3. 点「新建任务」，选择电脑上的项目目录，先发一条只读请求确认路径。
 
 ## 安全说明
 
 - `ws://` 不提供传输加密，令牌和消息内容可能被同一网络中的其他设备截获
-- 远程连接应通过 TLS 终止代理提供 `wss://`，或使用 SSH 端口转发
+- 远程连接请使用 `wss://`、SSH 端口转发或 加密私网
 - 不要将 app-server 直接暴露在公共网络或不可信的共享网络中
 - capability token 仅用于客户端到 app-server 的连接认证，不要复用 Codex 账号凭据或 OpenAI API Key
 - capability token 在 Android 设备上使用 Android Keystore 和 AES-GCM 加密保存
@@ -67,7 +71,7 @@ Codex Android 是基于 Codex app-server 的非官方原生 Android 客户端，
 - Android SDK 37
 - 使用仓库提供的 Gradle Wrapper，无需单独安装 Gradle
 
-构建 Debug APK
+构建 Debug APK。Windows PowerShell 用户请将下文的 `./gradlew` 换成 `.\gradlew.bat`。
 
 ```bash
 ./gradlew :app:assembleDebug
