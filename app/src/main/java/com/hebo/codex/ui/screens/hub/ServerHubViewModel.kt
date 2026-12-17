@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -124,7 +127,7 @@ class ServerHubViewModel(
                 }
                 .onFailure { error ->
                     updateSection(section) {
-                        it.copy(isLoading = false, errorMessage = error.toUserFacingError("加载失败"))
+                        it.copy(isLoading = false, errorMessage = error.toUserFacingError(appText(R.string.label_load_failed)))
                     }
                 }
         }
@@ -137,7 +140,7 @@ class ServerHubViewModel(
     fun reconnect() {
         launchAction(RECONNECT_ACTION_KEY) {
             repository.connect(serverId)
-            FeatureActionResult("服务器已重新连接", "{}")
+            FeatureActionResult(appText(R.string.label_server_reconnected), "{}")
         }
     }
 
@@ -193,7 +196,7 @@ class ServerHubViewModel(
                     mutableState.update {
                         it.copy(
                             loginChallenge = null,
-                            actionResult = FeatureActionResult("已退出登录", "{}"),
+                            actionResult = FeatureActionResult(appText(R.string.label_signed_out_alt), "{}"),
                         )
                     }
                     refresh(HubSection.ACCOUNT)
@@ -310,7 +313,7 @@ class ServerHubViewModel(
         HubSection.PLUGINS -> FeatureArea.PLUGINS
         HubSection.MCP -> FeatureArea.MCP
         HubSection.SHARED_PLUGINS -> FeatureArea.SHARED_PLUGINS
-        HubSection.MODELS, HubSection.ACCOUNT, HubSection.CONFIG -> error("当前分区不是目录")
+        HubSection.MODELS, HubSection.ACCOUNT, HubSection.CONFIG -> error(appText(R.string.label_not_a_directory))
     }
 
     private fun showError(error: Throwable) {

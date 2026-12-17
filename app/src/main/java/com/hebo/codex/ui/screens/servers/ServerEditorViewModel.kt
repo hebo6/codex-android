@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.servers
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -98,7 +101,7 @@ class ServerEditorViewModel(
             if (error == null) {
                 mutableEvents.send(Unit)
             } else {
-                val summary = if (serverId == null) "添加服务器失败" else "编辑服务器失败"
+                val summary = if (serverId == null) appText(R.string.label_could_not_add_server) else appText(R.string.label_could_not_edit_server)
                 mutableState.update { it.copy(errorMessage = error.toUserFacingError(summary)) }
             }
             mutableState.update { it.copy(isSaving = false) }
@@ -116,7 +119,7 @@ class ServerEditorViewModel(
                 mutableTestSucceededEvents.send(Unit)
             }.onFailure { error ->
                 mutableState.update {
-                    it.copy(errorMessage = error.toUserFacingError("测试服务器连接失败"))
+                    it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_connection_test_failed)))
                 }
             }
             mutableState.update { it.copy(isTesting = false) }
@@ -146,7 +149,7 @@ class ServerEditorViewModel(
                     mutableState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.toUserFacingError("加载服务器失败"),
+                            errorMessage = error.toUserFacingError(appText(R.string.label_could_not_load_server)),
                         )
                     }
                 }

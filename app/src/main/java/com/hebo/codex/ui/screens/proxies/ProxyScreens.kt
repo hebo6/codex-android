@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.screens.proxies
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,23 +97,23 @@ fun ProxyListScreen(
         noticeState = noticeState,
         topBar = {
             TopAppBar(
-                title = { Text("代理") },
+                title = { Text(stringResource(R.string.label_proxy)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.label_back))
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Rounded.Add, contentDescription = "添加代理")
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.label_add_proxy))
             }
         },
     ) { padding ->
         if (state.proxies.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("尚未添加代理", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.label_no_proxies_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
@@ -134,17 +138,17 @@ fun ProxyListScreen(
                                 )
                                 Text(
                                     when {
-                                        proxy.referencedServerCount > 0 -> "${proxy.referencedServerCount} 个服务器正在使用"
-                                        proxy.lastTest?.succeeded == true -> "最近测试成功"
-                                        proxy.lastTest != null -> "最近测试失败"
-                                        else -> "尚未测试"
+                                        proxy.referencedServerCount > 0 -> appText(R.string.format_servers_using_this_proxy, proxy.referencedServerCount)
+                                        proxy.lastTest?.succeeded == true -> appText(R.string.label_last_test_passed)
+                                        proxy.lastTest != null -> appText(R.string.label_last_test_failed)
+                                        else -> appText(R.string.label_not_tested)
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             IconButton(onClick = { onEdit(proxy.id) }) {
-                                Icon(Icons.Rounded.Edit, contentDescription = "编辑")
+                                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.label_edit))
                             }
                             IconButton(
                                 onClick = { deleting = proxy },
@@ -153,7 +157,7 @@ fun ProxyListScreen(
                                 if (state.removingProxyId == proxy.id) {
                                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                                 } else {
-                                    Icon(Icons.Rounded.Delete, contentDescription = "删除")
+                                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.label_delete))
                                 }
                             }
                         }
@@ -166,15 +170,15 @@ fun ProxyListScreen(
     deleting?.let { proxy ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("删除代理") },
-            text = { Text("确定删除“${proxy.name}”吗？保存的代理凭据也会一并删除") },
+            title = { Text(stringResource(R.string.label_delete_proxy)) },
+            text = { Text(stringResource(R.string.format_remove_and_its_saved_credentials, proxy.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.remove(proxy.id)
                     deleting = null
-                }) { Text("删除") }
+                }) { Text(stringResource(R.string.label_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.label_cancel)) } },
         )
     }
 }
@@ -203,7 +207,7 @@ fun ProxyEditorScreen(
         viewModel.savedEvents.collect { onBack() }
     }
     LaunchedEffect(viewModel) {
-        viewModel.testSucceededEvents.collect { noticeState.showMessage("代理连接成功") }
+        viewModel.testSucceededEvents.collect { noticeState.showMessage(appText(R.string.label_proxy_connected)) }
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { error ->
@@ -216,10 +220,10 @@ fun ProxyEditorScreen(
         noticeState = noticeState,
         topBar = {
             TopAppBar(
-                title = { Text(if (state.isEditing) "编辑代理" else "添加代理") },
+                title = { Text(if (state.isEditing) appText(R.string.label_edit_proxy) else appText(R.string.label_add_proxy)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !state.isBusy) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.label_back))
                     }
                 },
             )
@@ -238,9 +242,9 @@ fun ProxyEditorScreen(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                TextField(state.name, viewModel::updateName, "名称", state.isBusy)
+                TextField(state.name, viewModel::updateName, appText(R.string.label_name), state.isBusy)
                 EnumDropdown(
-                    label = "类型",
+                    label = appText(R.string.label_type),
                     selected = state.type,
                     options = listOf(
                         ProxyType.HTTP_CONNECT to "HTTP CONNECT",
@@ -267,18 +271,18 @@ fun ProxyEditorScreen(
                     )
                 }
 
-                NumberField(state.timeoutSeconds, viewModel::updateTimeoutSeconds, "连接超时（秒）", state.isBusy)
+                NumberField(state.timeoutSeconds, viewModel::updateTimeoutSeconds, appText(R.string.label_connection_timeout_seconds), state.isBusy)
 
                 if (state.isEditing) {
                     if (state.servers.isEmpty()) {
                         Text(
-                            "添加服务器后可进行端到端代理测试",
+                            appText(R.string.label_add_a_server_to_test_the_proxy_end_to),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         EnumDropdown(
-                            label = "测试目标服务器",
+                            label = appText(R.string.label_test_server),
                             selected = requireNotNull(state.testServerId),
                             options = state.servers.map { it.id to it.name },
                             enabled = !state.isBusy,
@@ -290,11 +294,11 @@ fun ProxyEditorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = state.canTest,
                     ) {
-                        BusyButtonContent(state.isTesting, "正在测试", "测试代理")
+                        BusyButtonContent(state.isTesting, appText(R.string.label_testing), appText(R.string.label_test_proxy))
                     }
                 } else {
                     Text(
-                        "保存后可选择一个服务器做端到端测试",
+                        appText(R.string.label_save_to_choose_a_server_for_an_end_to),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -305,7 +309,7 @@ fun ProxyEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = state.canSave,
                 ) {
-                    BusyButtonContent(state.isSaving, "正在保存", if (state.isEditing) "更新" else "保存")
+                    BusyButtonContent(state.isSaving, appText(R.string.label_saving), if (state.isEditing) appText(R.string.label_update) else appText(R.string.label_save))
                 }
             }
         }
@@ -314,16 +318,16 @@ fun ProxyEditorScreen(
     state.pendingHostKey?.let { pending ->
         AlertDialog(
             onDismissRequest = viewModel::dismissHostKey,
-            title = { Text(if (pending.previous == null) "确认 SSH 主机密钥" else "SSH 主机密钥已变化") },
+            title = { Text(if (pending.previous == null) appText(R.string.label_verify_ssh_host_key) else appText(R.string.label_ssh_host_key_changed)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pending.previous?.let { Text("原指纹\n${it.sha256Fingerprint}") }
-                    Text("新指纹\n${pending.observed.sha256Fingerprint}")
-                    Text("请通过可信渠道核对后再确认")
+                    pending.previous?.let { Text(stringResource(R.string.format_previous_fingerprint_n, it.sha256Fingerprint)) }
+                    Text(stringResource(R.string.format_new_fingerprint_n, pending.observed.sha256Fingerprint))
+                    Text(stringResource(R.string.label_verify_through_a_trusted_channel_before_confirming))
                 }
             },
-            confirmButton = { TextButton(onClick = viewModel::confirmHostKey) { Text("确认并重试") } },
-            dismissButton = { TextButton(onClick = viewModel::dismissHostKey) { Text("取消") } },
+            confirmButton = { TextButton(onClick = viewModel::confirmHostKey) { Text(stringResource(R.string.label_confirm_and_retry)) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissHostKey) { Text(stringResource(R.string.label_cancel)) } },
         )
     }
 }
@@ -335,12 +339,12 @@ private fun HttpFields(
     showCredential: Boolean,
     onToggleCredential: () -> Unit,
 ) {
-    TextField(state.httpUrl, viewModel::updateHttpUrl, "代理 URL", state.isBusy, KeyboardType.Uri, "http://proxy.example:8080")
+    TextField(state.httpUrl, viewModel::updateHttpUrl, appText(R.string.label_proxy_url), state.isBusy, KeyboardType.Uri, "http://proxy.example:8080")
     EnumDropdown(
-        "代理认证",
+        appText(R.string.label_proxy_authentication),
         state.httpAuthentication,
         listOf(
-            HttpProxyAuthentication.NONE to "无",
+            HttpProxyAuthentication.NONE to appText(R.string.label_none),
             HttpProxyAuthentication.BASIC to "Basic",
             HttpProxyAuthentication.BEARER to "Bearer",
         ),
@@ -348,13 +352,13 @@ private fun HttpFields(
         viewModel::updateHttpAuthentication,
     )
     if (state.httpAuthentication == HttpProxyAuthentication.BASIC) {
-        TextField(state.httpUsername, viewModel::updateHttpUsername, "用户名", state.isBusy)
+        TextField(state.httpUsername, viewModel::updateHttpUsername, appText(R.string.label_username), state.isBusy)
     }
     if (state.httpAuthentication != HttpProxyAuthentication.NONE) {
         CredentialField(
             value = state.credential,
             onValueChange = viewModel::updateCredential,
-            label = if (state.httpAuthentication == HttpProxyAuthentication.BEARER) "代理令牌" else "代理密码",
+            label = if (state.httpAuthentication == HttpProxyAuthentication.BEARER) appText(R.string.label_proxy_token) else appText(R.string.label_proxy_password),
             configured = state.credentialConfigured,
             show = showCredential,
             enabled = !state.isBusy,
@@ -365,16 +369,16 @@ private fun HttpFields(
         value = state.httpHeaders,
         onValueChange = viewModel::updateHttpHeaders,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("自定义 CONNECT 请求头") },
+        label = { Text(stringResource(R.string.label_custom_connect_headers)) },
         placeholder = { Text("X-Proxy-Header: value") },
         minLines = 2,
         enabled = !state.isBusy,
     )
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("允许无效的代理 TLS 证书")
+            Text(stringResource(R.string.label_allow_invalid_proxy_tls_certificates))
             Text(
-                "仅影响 https:// 代理，不影响目标服务器证书校验",
+                appText(R.string.label_applies_only_to_https_proxies_server_certificate_checks_remain),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (state.httpTlsPolicy == ProxyTlsPolicy.ALLOW_INVALID_CERTIFICATE) {
                     MaterialTheme.colorScheme.error
@@ -404,21 +408,21 @@ private fun SocksFields(
 ) {
     HostAndPortFields(state, viewModel, "SOCKS5")
     EnumDropdown(
-        "代理认证",
+        appText(R.string.label_proxy_authentication),
         state.socksAuthentication,
         listOf(
-            Socks5Authentication.NONE to "无",
-            Socks5Authentication.USERNAME_PASSWORD to "用户名与密码",
+            Socks5Authentication.NONE to appText(R.string.label_none),
+            Socks5Authentication.USERNAME_PASSWORD to appText(R.string.label_username_and_password),
         ),
         !state.isBusy,
         viewModel::updateSocksAuthentication,
     )
     if (state.socksAuthentication == Socks5Authentication.USERNAME_PASSWORD) {
-        TextField(state.socksUsername, viewModel::updateSocksUsername, "用户名", state.isBusy)
+        TextField(state.socksUsername, viewModel::updateSocksUsername, appText(R.string.label_username), state.isBusy)
         CredentialField(
             state.credential,
             viewModel::updateCredential,
-            "密码",
+            appText(R.string.label_password),
             state.credentialConfigured,
             showCredential,
             !state.isBusy,
@@ -426,11 +430,11 @@ private fun SocksFields(
         )
     }
     EnumDropdown(
-        "DNS 解析",
+        appText(R.string.label_dns_resolution),
         state.socksDnsResolution,
         listOf(
-            Socks5DnsResolution.PROXY to "由代理解析",
-            Socks5DnsResolution.LOCAL to "由本机解析",
+            Socks5DnsResolution.PROXY to appText(R.string.label_proxy_dns),
+            Socks5DnsResolution.LOCAL to appText(R.string.label_local_dns),
         ),
         !state.isBusy,
         viewModel::updateSocksDnsResolution,
@@ -446,20 +450,20 @@ private fun SshFields(
     onSelectPrivateKey: () -> Unit,
 ) {
     HostAndPortFields(state, viewModel, "SSH")
-    TextField(state.sshUsername, viewModel::updateSshUsername, "SSH 用户名", state.isBusy)
+    TextField(state.sshUsername, viewModel::updateSshUsername, appText(R.string.label_ssh_username), state.isBusy)
     EnumDropdown(
-        "SSH 认证",
+        appText(R.string.label_ssh_authentication),
         state.sshAuthentication,
         listOf(
-            SshAuthentication.PRIVATE_KEY to "私钥",
-            SshAuthentication.PASSWORD to "密码",
+            SshAuthentication.PRIVATE_KEY to appText(R.string.label_private_key),
+            SshAuthentication.PASSWORD to appText(R.string.label_password),
         ),
         !state.isBusy,
         viewModel::updateSshAuthentication,
     )
     if (state.sshAuthentication == SshAuthentication.PRIVATE_KEY) {
         OutlinedButton(onClick = onSelectPrivateKey, modifier = Modifier.fillMaxWidth(), enabled = !state.isBusy) {
-            Text(if (state.privateKeyUri == null) "选择私钥" else "重新选择私钥")
+            Text(if (state.privateKeyUri == null) appText(R.string.label_select_private_key) else appText(R.string.label_choose_another_key))
         }
         state.privateKeyUri?.let {
             Text(
@@ -473,7 +477,7 @@ private fun SshFields(
         CredentialField(
             state.credential,
             viewModel::updateCredential,
-            "私钥口令（可选）",
+            appText(R.string.label_passphrase_optional),
             state.credentialConfigured,
             showCredential,
             !state.isBusy,
@@ -481,30 +485,30 @@ private fun SshFields(
         )
         if (state.credentialConfigured) {
             TextButton(onClick = viewModel::clearOptionalCredential, enabled = !state.isBusy) {
-                Text("移除已保存的私钥口令")
+                Text(stringResource(R.string.label_remove_saved_passphrase))
             }
         }
     } else {
         CredentialField(
             state.credential,
             viewModel::updateCredential,
-            "SSH 密码",
+            appText(R.string.label_ssh_password),
             state.credentialConfigured,
             showCredential,
             !state.isBusy,
             onToggleCredential,
         )
     }
-    NumberField(state.keepAliveSeconds, viewModel::updateKeepAliveSeconds, "保活间隔（秒）", state.isBusy)
-    NumberField(state.keepAliveMaxFailures, viewModel::updateKeepAliveMaxFailures, "保活失败次数", state.isBusy)
+    NumberField(state.keepAliveSeconds, viewModel::updateKeepAliveSeconds, appText(R.string.label_keepalive_interval_seconds), state.isBusy)
+    NumberField(state.keepAliveMaxFailures, viewModel::updateKeepAliveMaxFailures, appText(R.string.label_max_missed_keepalives), state.isBusy)
     state.sshHostKey?.let { hostKey ->
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("已确认的 SSH 主机密钥", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.label_trusted_ssh_host_key), style = MaterialTheme.typography.titleSmall)
                 Text(hostKey.algorithm, style = MaterialTheme.typography.labelMedium)
                 Text(hostKey.sha256Fingerprint, style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = viewModel::removeHostKey, enabled = !state.isBusy) {
-                    Text("移除确认记录")
+                    Text(stringResource(R.string.label_forget_key))
                 }
             }
         }
@@ -513,8 +517,8 @@ private fun SshFields(
 
 @Composable
 private fun HostAndPortFields(state: ProxyEditorUiState, viewModel: ProxyEditorViewModel, prefix: String) {
-    TextField(state.host, viewModel::updateHost, "$prefix 主机", state.isBusy)
-    NumberField(state.port, viewModel::updatePort, "$prefix 端口", state.isBusy)
+    TextField(state.host, viewModel::updateHost, appText(R.string.format_host_alt, prefix), state.isBusy)
+    NumberField(state.port, viewModel::updatePort, appText(R.string.format_port, prefix), state.isBusy)
 }
 
 @Composable
@@ -558,7 +562,7 @@ private fun CredentialField(
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(label) },
-        placeholder = if (configured) ({ Text("留空则保留现有凭据") }) else null,
+        placeholder = if (configured) ({ Text(stringResource(R.string.label_leave_blank_to_keep_credentials)) }) else null,
         visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true,
@@ -567,7 +571,7 @@ private fun CredentialField(
             IconButton(onClick = onToggle) {
                 Icon(
                     if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = if (show) "隐藏凭据" else "显示凭据",
+                    contentDescription = if (show) appText(R.string.label_hide_credentials) else appText(R.string.label_show_credentials),
                 )
             }
         },

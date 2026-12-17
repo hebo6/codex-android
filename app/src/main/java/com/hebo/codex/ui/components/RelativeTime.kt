@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.components
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -14,10 +17,10 @@ fun relativeTime(
     val date = instant.atZone(zoneId).toLocalDate()
     val today = now.atZone(zoneId).toLocalDate()
     return when {
-        seconds < 60 -> "刚刚"
-        seconds < 3_600 -> "${seconds / 60} 分钟前"
-        date == today -> "${seconds / 3_600} 小时前"
-        date == today.minusDays(1) -> "昨天"
-        else -> DateTimeFormatter.ofPattern("M月d日").withZone(zoneId).format(instant)
+        seconds < 60 -> appText(R.string.label_just_now)
+        seconds < 3_600 -> appText(R.string.format_min_ago, seconds / 60)
+        date == today -> appText(R.string.format_h_ago, seconds / 3_600)
+        date == today.minusDays(1) -> appText(R.string.label_yesterday)
+        else -> DateTimeFormatter.ofPattern(appText(R.string.label_mmm_d)).withZone(zoneId).format(instant)
     }
 }

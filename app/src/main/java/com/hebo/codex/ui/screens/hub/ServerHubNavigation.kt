@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Apps
@@ -19,30 +22,30 @@ data class HubSectionGroup(
 
 val HubSection.title: String
     get() = when (this) {
-        HubSection.MODELS -> "可用模型"
-        HubSection.PERMISSIONS -> "权限策略"
+        HubSection.MODELS -> appText(R.string.label_available_models)
+        HubSection.PERMISSIONS -> appText(R.string.label_permission_policies)
         HubSection.SKILLS -> "Skills"
         HubSection.HOOKS -> "Hooks"
         HubSection.APPS -> "Apps"
         HubSection.PLUGINS -> "Plugins"
         HubSection.MCP -> "MCP"
-        HubSection.SHARED_PLUGINS -> "共享插件"
-        HubSection.ACCOUNT -> "Codex 账号"
-        HubSection.CONFIG -> "配置与诊断"
+        HubSection.SHARED_PLUGINS -> appText(R.string.label_shared_plugins)
+        HubSection.ACCOUNT -> appText(R.string.label_codex_account)
+        HubSection.CONFIG -> appText(R.string.label_configuration_and_diagnostics)
     }
 
 val HubSection.description: String
     get() = when (this) {
-        HubSection.MODELS -> "查看服务器提供的模型和推理能力"
-        HubSection.PERMISSIONS -> "查看当前作用域允许的运行配置"
-        HubSection.SKILLS -> "管理可复用工作流和来源目录"
-        HubSection.HOOKS -> "查看生命周期钩子及其可信状态"
-        HubSection.APPS -> "管理应用可用性和外部授权"
-        HubSection.PLUGINS -> "浏览、安装和共享插件"
-        HubSection.MCP -> "查看第三方服务器、工具和资源"
-        HubSection.SHARED_PLUGINS -> "管理已共享的插件"
-        HubSection.ACCOUNT -> "登录状态、计划、用量和额度"
-        HubSection.CONFIG -> "查看配置层并执行高级配置操作"
+        HubSection.MODELS -> appText(R.string.label_view_available_models_and_reasoning_capabilities)
+        HubSection.PERMISSIONS -> appText(R.string.label_view_permitted_settings_for_this_scope)
+        HubSection.SKILLS -> appText(R.string.label_manage_reusable_workflows_and_sources)
+        HubSection.HOOKS -> appText(R.string.label_view_lifecycle_hooks_and_trust_status)
+        HubSection.APPS -> appText(R.string.label_manage_app_access_and_authorization)
+        HubSection.PLUGINS -> appText(R.string.label_browse_install_and_share_plugins)
+        HubSection.MCP -> appText(R.string.label_view_third_party_servers_tools_and_resources)
+        HubSection.SHARED_PLUGINS -> appText(R.string.label_manage_shared_plugins)
+        HubSection.ACCOUNT -> appText(R.string.label_sign_in_plan_usage_and_limits)
+        HubSection.CONFIG -> appText(R.string.label_inspect_layers_and_edit_advanced_settings)
     }
 
 val HubSection.icon: ImageVector
@@ -61,7 +64,7 @@ val HubSection.icon: ImageVector
 fun hubSectionGroups(projectScoped: Boolean): List<HubSectionGroup> = if (projectScoped) {
     listOf(
         HubSectionGroup(
-            title = "项目能力",
+            title = appText(R.string.label_project_capabilities),
             sections = listOf(
                 HubSection.PERMISSIONS,
                 HubSection.SKILLS,
@@ -74,15 +77,15 @@ fun hubSectionGroups(projectScoped: Boolean): List<HubSectionGroup> = if (projec
 } else {
     listOf(
         HubSectionGroup(
-            title = "连接与账户",
+            title = appText(R.string.label_connection_and_account),
             sections = listOf(HubSection.ACCOUNT, HubSection.MODELS),
         ),
         HubSectionGroup(
-            title = "功能与扩展",
+            title = appText(R.string.label_features_and_extensions),
             sections = listOf(HubSection.SKILLS, HubSection.PLUGINS, HubSection.APPS, HubSection.MCP),
         ),
         HubSectionGroup(
-            title = "策略与高级",
+            title = appText(R.string.label_policies_and_advanced_settings),
             sections = listOf(HubSection.PERMISSIONS, HubSection.HOOKS, HubSection.CONFIG),
         ),
     )

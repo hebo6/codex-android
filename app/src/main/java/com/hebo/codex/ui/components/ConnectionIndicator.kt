@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.components
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -69,7 +73,7 @@ internal fun ConnectionStatusButton(
         IconButton(onClick = { expanded = true }, modifier = modifier.size(48.dp)) {
             Icon(
                 imageVector = statusIcon,
-                contentDescription = "服务器连接：${status.label()}",
+                contentDescription = stringResource(R.string.format_server_connection, status.label()),
                 modifier = iconModifier,
                 tint = if (status is ConnectionStatus.Failed) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -79,7 +83,7 @@ internal fun ConnectionStatusButton(
     if (expanded) {
         AlertDialog(
             onDismissRequest = { expanded = false },
-            title = { Text("服务器连接") },
+            title = { Text(stringResource(R.string.label_server_connection)) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -97,11 +101,11 @@ internal fun ConnectionStatusButton(
             },
             confirmButton = {
                 if (status == ConnectionStatus.Disconnected || status is ConnectionStatus.Failed) {
-                    TextButton(onClick = onReconnect) { Text("重连") }
+                    TextButton(onClick = onReconnect) { Text(stringResource(R.string.label_reconnect)) }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { expanded = false }) { Text("关闭") }
+                TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.label_close)) }
             },
         )
     }
@@ -124,8 +128,8 @@ fun ConnectionIndicator(status: ConnectionStatus, modifier: Modifier = Modifier)
 }
 
 fun ConnectionStatus.label(): String = when (this) {
-    ConnectionStatus.Connected -> "已连接"
-    ConnectionStatus.Connecting -> "连接中"
-    ConnectionStatus.Disconnected -> "未连接"
-    is ConnectionStatus.Failed -> "连接失败"
+    ConnectionStatus.Connected -> appText(R.string.label_connected)
+    ConnectionStatus.Connecting -> appText(R.string.label_connecting)
+    ConnectionStatus.Disconnected -> appText(R.string.label_disconnected)
+    is ConnectionStatus.Failed -> appText(R.string.label_connection_failed)
 }

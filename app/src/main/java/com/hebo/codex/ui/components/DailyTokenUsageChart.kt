@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.components
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -87,7 +90,7 @@ internal fun DailyTokenUsageChart(
             modifier = Modifier.align(Alignment.Start),
             contentPadding = PaddingValues(horizontal = 0.dp),
         ) {
-            Text(if (detailsExpanded) "收起每日明细" else "查看每日明细")
+            Text(if (detailsExpanded) appText(R.string.label_hide_daily_details) else appText(R.string.label_show_daily_details))
         }
         if (detailsExpanded) {
             HorizontalDivider()
@@ -154,10 +157,9 @@ private fun DailyTokenUsagePlot(
     val selectedColumn = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
     val grid = MaterialTheme.colorScheme.outlineVariant
     val selected = values[selectedIndex.coerceIn(values.indices)]
-    val chartDescription = remember(selected, values) {
-        "最近 $DAILY_TOKEN_USAGE_DAY_COUNT 天每日 Token 用量图表，当前选择${formatDate(selected.date)}，" +
-            "${formatCompactCount(selected.tokens)} Token，可点击或滑动查看每日用量"
-    }
+    val chartDescription =
+        appText(R.string.format_token_usage_over_days_selected, DAILY_TOKEN_USAGE_DAY_COUNT, formatDate(selected.date)) +
+            appText(R.string.format_tokens_tap_or_swipe_for_details, formatCompactCount(selected.tokens))
 
     Row(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.width(44.dp).height(height)) {
@@ -260,7 +262,7 @@ private fun DailyTokenUsagePlot(
                 }
                 if (axisMaximum == 0L) {
                     Text(
-                        "最近 $DAILY_TOKEN_USAGE_DAY_COUNT 天暂无用量",
+                        appText(R.string.format_no_usage_in_the_last_days, DAILY_TOKEN_USAGE_DAY_COUNT),
                         modifier = Modifier.align(Alignment.Center),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -271,7 +273,7 @@ private fun DailyTokenUsagePlot(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf(0, 7, 14, 21, values.lastIndex).forEach { index ->
                     Text(
-                        if (index == values.lastIndex) "今天" else chartDateFormatter.format(values[index].date),
+                        if (index == values.lastIndex) appText(R.string.label_today) else chartDateFormatter.format(values[index].date),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -286,7 +288,7 @@ internal fun normalizeDailyTokenUsage(
     endDate: LocalDate,
     dayCount: Int,
 ): List<DailyTokenUsage> {
-    require(dayCount > 0) { "每日 Token 用量统计天数必须大于零" }
+    require(dayCount > 0) { appText(R.string.label_the_day_count_must_be_positive) }
     val startDate = endDate.minusDays((dayCount - 1).toLong())
     val totalsByDate = mutableMapOf<LocalDate, Long>()
     buckets.forEach { bucket ->
@@ -314,7 +316,7 @@ internal fun dailyTokenUsageAxisMaximum(maxValue: Long): Long {
 }
 
 internal fun dailyTokenUsageIndexAt(positionX: Float, width: Float, itemCount: Int): Int {
-    require(itemCount > 0) { "每日 Token 用量图表数据不能为空" }
+    require(itemCount > 0) { appText(R.string.label_daily_token_usage_data_is_required) }
     if (width <= 0) return 0
     return ((positionX.coerceIn(0f, width) / width) * itemCount)
         .toInt()

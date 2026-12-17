@@ -2,6 +2,8 @@
 
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -100,7 +102,7 @@ fun AccountContent(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (account.signedIn) account.email ?: "已登录" else "未登录",
+                                if (account.signedIn) account.email ?: appText(R.string.label_signed_in) else appText(R.string.label_signed_out),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
@@ -108,13 +110,13 @@ fun AccountContent(
                                     account.type?.let { stringResource(it.displayLabelRes) },
                                     account.planType?.let { stringResource(it.displayLabelRes) },
                                 ).joinToString(" · ").ifBlank {
-                                    if (account.signedIn) "Codex 账号" else "登录后可查看计划和额度"
+                                    if (account.signedIn) appText(R.string.label_codex_account) else appText(R.string.label_sign_in_to_see_your_plan_and_limits)
                                 },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         StatusBadge(
-                            if (account.signedIn) "已登录" else "未登录",
+                            if (account.signedIn) appText(R.string.label_signed_in) else appText(R.string.label_signed_out),
                             if (account.signedIn) StatusTone.POSITIVE else StatusTone.NEUTRAL,
                         )
                     }
@@ -124,15 +126,15 @@ fun AccountContent(
                             enabled = ServerHubViewModel.ACCOUNT_LOGOUT_ACTION_KEY !in pendingActions,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("退出登录")
+                            Text(stringResource(R.string.label_sign_out))
                         }
                     } else {
                         Button(onClick = onChatGptLogin, enabled = !loginPending, modifier = Modifier.fillMaxWidth()) {
-                            Text("使用 ChatGPT 登录")
+                            Text(stringResource(R.string.label_sign_in_with_chatgpt))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = onDeviceLogin, enabled = !loginPending, modifier = Modifier.weight(1f)) {
-                                Text("设备码")
+                                Text(stringResource(R.string.label_device_code))
                             }
                             OutlinedButton(onClick = onApiKeyLogin, enabled = !loginPending, modifier = Modifier.weight(1f)) {
                                 Text("API Key")
@@ -149,11 +151,11 @@ fun AccountContent(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("完成登录", style = MaterialTheme.typography.titleMedium)
-                        challenge.userCode?.let { Text("设备码  $it", style = MaterialTheme.typography.titleLarge) }
+                        Text(stringResource(R.string.label_finish_sign_in), style = MaterialTheme.typography.titleMedium)
+                        challenge.userCode?.let { Text(stringResource(R.string.format_device_code, it), style = MaterialTheme.typography.titleLarge) }
                         challenge.url?.let { url ->
                             Button(onClick = { onOpenUrl(url) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("打开登录页面")
+                                Text(stringResource(R.string.label_open_sign_in_page))
                             }
                         }
                         if (challenge.loginId != null) {
@@ -162,7 +164,7 @@ fun AccountContent(
                                 enabled = ServerHubViewModel.CANCEL_LOGIN_ACTION_KEY !in pendingActions,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("取消登录")
+                                Text(stringResource(R.string.label_cancel_sign_in))
                             }
                         }
                     }
@@ -195,7 +197,7 @@ fun AccountContent(
         if (account.signedIn) {
             item("credit-actions") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("额度操作", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.label_usage_actions), style = MaterialTheme.typography.labelLarge)
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,13 +206,13 @@ fun AccountContent(
                             onClick = onResetLimit,
                             enabled = ServerHubViewModel.RATE_LIMIT_ACTION_KEY !in pendingActions,
                         ) {
-                            Text("使用重置额度")
+                            Text(stringResource(R.string.label_use_limit_reset))
                         }
                         OutlinedButton(
                             onClick = onNudge,
                             enabled = ServerHubViewModel.CREDITS_NUDGE_ACTION_KEY !in pendingActions,
                         ) {
-                            Text("请求补充额度")
+                            Text(stringResource(R.string.label_request_credits))
                         }
                     }
                 }
@@ -223,7 +225,7 @@ fun AccountContent(
 private fun AccountRateLimitsCard(rateLimits: AccountRateLimits) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("额度", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.label_credits), style = MaterialTheme.typography.titleMedium)
             rateLimits.limits.forEachIndexed { index, limit ->
                 if (index > 0) HorizontalDivider()
                 AccountRateLimitView(limit)
@@ -240,10 +242,10 @@ private fun AccountRateLimitsCard(rateLimits: AccountRateLimits) {
 private fun AccountRateLimitView(limit: AccountRateLimit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(limit.readableName(), style = MaterialTheme.typography.labelLarge)
-        limit.planType?.let { MetricValue("适用计划", stringResource(it.displayLabelRes)) }
+        limit.planType?.let { MetricValue(appText(R.string.label_plan_alt), stringResource(it.displayLabelRes)) }
         limit.reachedType?.let { reachedType ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("当前状态", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.label_current_status), style = MaterialTheme.typography.bodySmall)
                 Text(
                     stringResource(reachedType.displayLabelRes),
                     style = MaterialTheme.typography.labelMedium,
@@ -251,16 +253,16 @@ private fun AccountRateLimitView(limit: AccountRateLimit) {
                 )
             }
         }
-        limit.primary?.let { RateLimitWindowView("主要额度", it) }
-        limit.secondary?.let { RateLimitWindowView("补充额度", it) }
+        limit.primary?.let { RateLimitWindowView(appText(R.string.label_primary_limit), it) }
+        limit.secondary?.let { RateLimitWindowView(appText(R.string.label_additional_limit), it) }
         limit.individualLimit?.let { individualLimit -> SpendControlLimitView(individualLimit) }
         limit.credits?.let { credits ->
             val value = when {
-                credits.unlimited -> "不限量"
-                credits.hasCredits -> credits.balance ?: "可用"
-                else -> "无可用额度"
+                credits.unlimited -> appText(R.string.label_unlimited)
+                credits.hasCredits -> credits.balance ?: appText(R.string.label_available)
+                else -> appText(R.string.label_no_credits_left)
             }
-            MetricValue("额外额度", value)
+            MetricValue(appText(R.string.label_extra_credits), value)
         }
     }
 }
@@ -269,16 +271,16 @@ private fun AccountRateLimitView(limit: AccountRateLimit) {
 private fun SpendControlLimitView(limit: SpendControlLimit) {
     val remainingPercent = limit.remainingPercent.coerceIn(0.0, 100.0)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("月度费用额度", style = MaterialTheme.typography.bodySmall)
-        MetricValue("月度上限", limit.limit)
-        MetricValue("已使用", limit.used)
-        MetricValue("剩余", formatPercent(remainingPercent))
+        Text(stringResource(R.string.label_monthly_spending_limit), style = MaterialTheme.typography.bodySmall)
+        MetricValue(appText(R.string.label_monthly_limit), limit.limit)
+        MetricValue(appText(R.string.label_used), limit.used)
+        MetricValue(appText(R.string.label_remaining), formatPercent(remainingPercent))
         RemainingLinearProgressIndicator(
             remainingRatio = (remainingPercent / 100.0).toFloat(),
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            "${formatDateTime(limit.resetsAt)} 重置",
+            appText(R.string.format_resets, formatDateTime(limit.resetsAt)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -305,29 +307,29 @@ private fun RateLimitResetCreditsView(resetCredits: RateLimitResetCredits) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("额度重置", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_usage_resets), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Text(
-                "可用 ${formatCount(resetCredits.availableCount)} 次",
+                appText(R.string.format_available, formatCount(resetCredits.availableCount)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (hasDetails) {
                 Icon(
                     if (detailsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (detailsExpanded) "收起额度重置明细" else "展开额度重置明细",
+                    contentDescription = if (detailsExpanded) appText(R.string.label_hide_reset_details) else appText(R.string.label_show_reset_details),
                 )
             }
         }
         if (credits == null) {
             Text(
-                "服务端仅提供可用次数，暂无重置明细",
+                appText(R.string.label_only_the_available_count_is_provided),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             if (credits.isEmpty()) {
                 Text(
-                    if (resetCredits.availableCount == 0L) "暂无可用的额度重置" else "暂无额度重置明细",
+                    if (resetCredits.availableCount == 0L) appText(R.string.label_no_resets_available) else appText(R.string.label_no_reset_details),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -364,9 +366,9 @@ private fun RateLimitResetCreditView(credit: RateLimitResetCredit) {
         credit.description?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        MetricValue("适用额度", stringResource(credit.type.displayLabelRes))
-        MetricValue("获得时间", formatDateTime(credit.grantedAt))
-        MetricValue("有效期至", credit.expiresAt?.let(::formatDateTime) ?: "长期有效")
+        MetricValue(appText(R.string.label_applicable_limit), stringResource(credit.type.displayLabelRes))
+        MetricValue(appText(R.string.label_granted), formatDateTime(credit.grantedAt))
+        MetricValue(appText(R.string.label_expires), credit.expiresAt?.let(::formatDateTime) ?: appText(R.string.label_no_expiry))
     }
 }
 
@@ -382,14 +384,14 @@ private fun RateLimitWindowView(label: String, window: RateLimitWindow) {
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
             )
-            Text("剩余 ${formatPercent(remainingPercent)}", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.format_left_alt, formatPercent(remainingPercent)), style = MaterialTheme.typography.labelMedium)
         }
         RemainingLinearProgressIndicator(
             remainingRatio = (remainingPercent / 100.0).toFloat(),
             modifier = Modifier.fillMaxWidth(),
         )
         reset?.let {
-            Text("$it 重置", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.format_resets, it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -398,12 +400,12 @@ private fun RateLimitWindowView(label: String, window: RateLimitWindow) {
 private fun AccountUsageCard(usage: AccountUsage) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("用量概览", style = MaterialTheme.typography.titleMedium)
-            usage.lifetimeTokens?.let { MetricValue("累计 Token", formatCompactCount(it)) }
-            usage.peakDailyTokens?.let { MetricValue("单日最高 Token", formatCompactCount(it)) }
-            usage.longestRunningTurnSeconds?.let { MetricValue("最长任务", formatDurationSeconds(it)) }
-            usage.currentStreakDays?.let { MetricValue("当前连续使用", "$it 天") }
-            usage.longestStreakDays?.let { MetricValue("最长连续使用", "$it 天") }
+            Text(stringResource(R.string.label_usage_overview), style = MaterialTheme.typography.titleMedium)
+            usage.lifetimeTokens?.let { MetricValue(appText(R.string.label_total_tokens), formatCompactCount(it)) }
+            usage.peakDailyTokens?.let { MetricValue(appText(R.string.label_peak_daily_tokens), formatCompactCount(it)) }
+            usage.longestRunningTurnSeconds?.let { MetricValue(appText(R.string.label_longest_task), formatDurationSeconds(it)) }
+            usage.currentStreakDays?.let { MetricValue(appText(R.string.label_current_streak), appText(R.string.format_d, it)) }
+            usage.longestStreakDays?.let { MetricValue(appText(R.string.label_longest_streak), appText(R.string.format_d, it)) }
             HorizontalDivider()
             val buckets = usage.dailyBuckets
             Row(
@@ -411,10 +413,10 @@ private fun AccountUsageCard(usage: AccountUsage) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("每日 Token 用量", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_daily_token_usage), style = MaterialTheme.typography.labelLarge)
                 if (!buckets.isNullOrEmpty()) {
                     Text(
-                        "最近 $DAILY_TOKEN_USAGE_DAY_COUNT 天",
+                        appText(R.string.format_last_days, DAILY_TOKEN_USAGE_DAY_COUNT),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -422,14 +424,14 @@ private fun AccountUsageCard(usage: AccountUsage) {
             }
             if (buckets == null) {
                 Text(
-                    "服务端暂未提供每日用量明细",
+                    appText(R.string.label_no_daily_details_provided),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 if (buckets.isEmpty()) {
                     Text(
-                        "暂无每日用量记录",
+                        appText(R.string.label_no_daily_usage_recorded),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -446,7 +448,7 @@ private fun AccountRateLimit.readableName(): String {
     return value.split('_', '-').filter(String::isNotBlank).joinToString(" ") { part ->
         when (part.lowercase()) {
             "codex" -> "Codex"
-            "other" -> "其他"
+            "other" -> appText(R.string.label_other)
             else -> part.replaceFirstChar { it.titlecase() }
         }
     }
@@ -480,12 +482,12 @@ fun ConfigurationContent(
                     Icon(Icons.Rounded.Code, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text(if (projectScoped) "项目配置视图" else "开发者选项", style = MaterialTheme.typography.titleMedium)
+                        Text(if (projectScoped) appText(R.string.label_project_configuration) else appText(R.string.label_developer_options), style = MaterialTheme.typography.titleMedium)
                         Text(
                             if (projectScoped) {
-                                "这里展示项目作用域最终生效的配置、管理要求和来源层"
+                                appText(R.string.label_effective_project_settings_requirements_and_sources)
                             } else {
-                                "这里展示服务端的生效配置、管理要求和来源层，写入操作会直接修改服务端配置"
+                                appText(R.string.label_effective_settings_requirements_and_sources_changes_update_the_server)
                             },
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -493,12 +495,12 @@ fun ConfigurationContent(
                 }
             }
         }
-        item("effective-config") { ExpandableJsonSection("生效配置", configuration.configJson) }
+        item("effective-config") { ExpandableJsonSection(appText(R.string.label_effective_configuration), configuration.configJson) }
         configuration.requirementsJson?.let { json ->
-            item("requirements") { ExpandableJsonSection("管理要求", json) }
+            item("requirements") { ExpandableJsonSection(appText(R.string.label_requirements), json) }
         }
         configuration.layersJson?.let { json ->
-            item("layers") { ExpandableJsonSection("配置来源层", json) }
+            item("layers") { ExpandableJsonSection(appText(R.string.label_configuration_layers), json) }
         }
     }
 }

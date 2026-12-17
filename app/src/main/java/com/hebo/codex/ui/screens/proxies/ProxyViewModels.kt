@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.proxies
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -56,7 +59,7 @@ class ProxyListViewModel(
             mutableState.update { it.copy(removingProxyId = proxyId, errorMessage = null) }
             runSuspendCatching { repository.removeProxy(proxyId) }
                 .onFailure { error ->
-                    mutableState.update { it.copy(errorMessage = error.toUserFacingError("删除代理失败")) }
+                    mutableState.update { it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_could_not_delete_proxy))) }
                 }
             mutableState.update { it.copy(removingProxyId = null) }
         }
@@ -198,7 +201,7 @@ class ProxyEditorViewModel(
     }
     fun updatePrivateKeyUri(value: String) = edit { copy(privateKeyUri = value) }
     fun reportPrivateKeySelectionError(error: Throwable) = edit {
-        copy(errorMessage = error.toUserFacingError("无法保存私钥访问权限"))
+        copy(errorMessage = error.toUserFacingError(appText(R.string.label_could_not_retain_access_to_private_key)))
     }
     fun updateCredential(value: String) = edit {
         copy(credential = value, clearCredential = if (value.isNotEmpty()) false else clearCredential)
@@ -232,7 +235,7 @@ class ProxyEditorViewModel(
             }.onSuccess {
                 mutableSavedEvents.send(Unit)
             }.onFailure { error ->
-                mutableState.update { it.copy(errorMessage = error.toUserFacingError("保存代理失败")) }
+                mutableState.update { it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_could_not_save_proxy))) }
             }
             mutableState.update { it.copy(isSaving = false) }
         }
@@ -272,7 +275,7 @@ class ProxyEditorViewModel(
             runSuspendCatching { repository.removeSshHostKey(id) }
                 .onSuccess { mutableState.update { it.copy(sshHostKey = null) } }
                 .onFailure { error ->
-                    mutableState.update { it.copy(errorMessage = error.toUserFacingError("移除 SSH 主机密钥失败")) }
+                    mutableState.update { it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_could_not_remove_ssh_host_key))) }
                 }
             mutableState.update { it.copy(isRemovingHostKey = false) }
         }
@@ -298,7 +301,7 @@ class ProxyEditorViewModel(
     }
 
     private fun showTestFailure(error: Throwable) {
-        mutableState.update { it.copy(errorMessage = error.toUserFacingError("测试代理失败")) }
+        mutableState.update { it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_proxy_test_failed))) }
     }
 
     private fun load(id: String) {
@@ -307,7 +310,7 @@ class ProxyEditorViewModel(
                 .onSuccess { profile -> mutableState.update { it.from(profile) } }
                 .onFailure { error ->
                     mutableState.update {
-                        it.copy(isLoading = false, errorMessage = error.toUserFacingError("加载代理失败"))
+                        it.copy(isLoading = false, errorMessage = error.toUserFacingError(appText(R.string.label_could_not_load_proxy)))
                     }
                 }
         }
@@ -325,7 +328,7 @@ class ProxyEditorViewModel(
 }
 
 private fun ProxyEditorUiState.configuration(): ProxyConfiguration {
-    val timeoutMillis = requireNotNull(timeoutSeconds.toLongOrNull()) { "请输入连接超时" } * 1_000
+    val timeoutMillis = requireNotNull(timeoutSeconds.toLongOrNull()) { appText(R.string.label_enter_connection_timeout) } * 1_000
     return when (type) {
         ProxyType.HTTP_CONNECT -> ProxyConfiguration.HttpConnect(
             url = httpUrl,
@@ -337,7 +340,7 @@ private fun ProxyEditorUiState.configuration(): ProxyConfiguration {
         )
         ProxyType.SOCKS5 -> ProxyConfiguration.Socks5(
             host = host,
-            port = requireNotNull(port.toIntOrNull()) { "请输入代理端口" },
+            port = requireNotNull(port.toIntOrNull()) { appText(R.string.label_enter_proxy_port) },
             authentication = socksAuthentication,
             username = socksUsername.takeIf(String::isNotBlank),
             dnsResolution = socksDnsResolution,
@@ -345,13 +348,13 @@ private fun ProxyEditorUiState.configuration(): ProxyConfiguration {
         )
         ProxyType.SSH -> ProxyConfiguration.Ssh(
             host = host,
-            port = requireNotNull(port.toIntOrNull()) { "请输入 SSH 端口" },
+            port = requireNotNull(port.toIntOrNull()) { appText(R.string.label_enter_ssh_port) },
             username = sshUsername,
             authentication = sshAuthentication,
             privateKeyUri = privateKeyUri,
             connectTimeoutMillis = timeoutMillis,
-            keepAliveIntervalMillis = requireNotNull(keepAliveSeconds.toIntOrNull()) { "请输入 SSH 保活间隔" } * 1_000,
-            keepAliveMaxFailures = requireNotNull(keepAliveMaxFailures.toIntOrNull()) { "请输入 SSH 保活失败次数" },
+            keepAliveIntervalMillis = requireNotNull(keepAliveSeconds.toIntOrNull()) { appText(R.string.label_enter_ssh_keepalive_interval) } * 1_000,
+            keepAliveMaxFailures = requireNotNull(keepAliveMaxFailures.toIntOrNull()) { appText(R.string.label_enter_maximum_missed_keepalives) },
         )
     }
 }

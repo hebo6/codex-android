@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.components
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,15 +57,15 @@ fun QuickPhraseMenuContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "返回添加菜单")
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.label_back_to_add_menu))
         }
         Text(
-            text = "快捷短语",
+            text = appText(R.string.label_quick_phrases),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall,
         )
         TextButton(onClick = onManage) {
-            Text("管理")
+            Text(stringResource(R.string.label_manage))
         }
     }
     HorizontalDivider()
@@ -69,7 +73,7 @@ fun QuickPhraseMenuContent(
         DropdownMenuItem(
             text = {
                 Text(
-                    text = "还没有快捷短语",
+                    text = appText(R.string.label_no_quick_phrases_yet),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
@@ -112,21 +116,21 @@ fun QuickPhraseManagerDialog(
             onDismissRequest = onDismiss,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("管理快捷短语", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.label_manage_quick_phrases), modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = {
                             editedPhrase = null
                             showEditor = true
                         },
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "新增快捷短语")
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.label_new_quick_phrase))
                     }
                 }
             },
             text = {
                 if (phrases.isEmpty()) {
                     Text(
-                        text = "还没有快捷短语",
+                        text = appText(R.string.label_no_quick_phrases_yet),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -151,7 +155,7 @@ fun QuickPhraseManagerDialog(
                 }
             },
             confirmButton = {
-                TextButton(onClick = onDismiss) { Text("完成") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_done)) }
             },
         )
     }
@@ -171,7 +175,7 @@ fun QuickPhraseManagerDialog(
     deletedPhrase?.let { phrase ->
         AlertDialog(
             onDismissRequest = { deletedPhrase = null },
-            title = { Text("删除快捷短语？") },
+            title = { Text(stringResource(R.string.label_delete_quick_phrase)) },
             text = {
                 Text(
                     text = phrase.content,
@@ -185,10 +189,10 @@ fun QuickPhraseManagerDialog(
                         onDelete(phrase.id)
                         deletedPhrase = null
                     },
-                ) { Text("删除") }
+                ) { Text(stringResource(R.string.label_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deletedPhrase = null }) { Text("取消") }
+                TextButton(onClick = { deletedPhrase = null }) { Text(stringResource(R.string.label_cancel)) }
             },
         )
     }
@@ -221,14 +225,14 @@ private fun QuickPhraseManageRow(
             )
             Column {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "管理快捷短语")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.label_manage_quick_phrases))
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
                     DropdownMenuItem(
-                        text = { Text("编辑") },
+                        text = { Text(stringResource(R.string.label_edit)) },
                         leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
@@ -236,7 +240,7 @@ private fun QuickPhraseManageRow(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("上移") },
+                        text = { Text(stringResource(R.string.label_move_up)) },
                         leadingIcon = { Icon(Icons.Rounded.ArrowUpward, contentDescription = null) },
                         enabled = canMoveUp,
                         onClick = {
@@ -245,7 +249,7 @@ private fun QuickPhraseManageRow(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("下移") },
+                        text = { Text(stringResource(R.string.label_move_down)) },
                         leadingIcon = { Icon(Icons.Rounded.ArrowDownward, contentDescription = null) },
                         enabled = canMoveDown,
                         onClick = {
@@ -255,7 +259,7 @@ private fun QuickPhraseManageRow(
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("删除") },
+                        text = { Text(stringResource(R.string.label_delete)) },
                         leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
@@ -277,13 +281,13 @@ private fun QuickPhraseEditorDialog(
     var content by rememberSaveable(phrase?.id) { mutableStateOf(phrase?.content.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (phrase == null) "新增快捷短语" else "编辑快捷短语") },
+        title = { Text(if (phrase == null) appText(R.string.label_new_quick_phrase) else appText(R.string.label_edit_quick_phrase)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = content,
                     onValueChange = { content = it },
-                    label = { Text("内容") },
+                    label = { Text(stringResource(R.string.label_content)) },
                     minLines = 3,
                     maxLines = 8,
                     modifier = Modifier.fillMaxWidth(),
@@ -294,10 +298,10 @@ private fun QuickPhraseEditorDialog(
             TextButton(
                 onClick = { onSave(content) },
                 enabled = content.isNotBlank(),
-            ) { Text("保存") }
+            ) { Text(stringResource(R.string.label_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) }
         },
     )
 }
