@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.RuntimeActivity
 import com.hebo.codex.domain.RuntimeActivityStatus
 import com.hebo.codex.domain.RuntimeDiff
@@ -51,7 +54,7 @@ object RuntimeStatusMapper {
         "item/mcpToolCall/progress" -> RuntimeStatusEvent.ActivityChanged(
             RuntimeActivity(
                 id = "mcp:${params.requiredString("turnId")}:${params.requiredString("itemId")}",
-                title = "工具调用",
+                title = appText(R.string.label_tool_call),
                 detail = params.requiredString("message").take(MAX_TEXT_LENGTH),
                 status = RuntimeActivityStatus.RUNNING,
                 turnId = params.requiredString("turnId"),
@@ -69,7 +72,7 @@ object RuntimeStatusMapper {
         "model/safetyBuffering/updated" -> RuntimeStatusEvent.ActivityChanged(
             RuntimeActivity(
                 id = "safety:${params.requiredString("turnId")}",
-                title = "模型安全检查",
+                title = appText(R.string.label_model_safety_check),
                 detail = (listOf(params.requiredString("model")) +
                     params.requiredArray("reasons").map { it.jsonPrimitive.content }).joinToString(" · "),
                 status = if (params.requiredBoolean("showBufferingUi")) {
@@ -84,7 +87,7 @@ object RuntimeStatusMapper {
             RuntimeStatusEvent.ActivityChanged(
                 RuntimeActivity(
                     id = "auth:${params.requiredString("turnId")}:${params.requiredString("provider")}",
-                    title = "账号认证恢复 · ${params.requiredString("provider")}",
+                    title = appText(R.string.format_account_verification, params.requiredString("provider")),
                     detail = params.requiredString("message"),
                     status = if (method == "modelProvider/authRecoveryStarted") {
                         RuntimeActivityStatus.RUNNING
@@ -104,13 +107,13 @@ object RuntimeStatusMapper {
                 val part = input.jsonObject
                 when (part.requiredString("type")) {
                     "text" -> part.requiredString("text")
-                    "image" -> "已附加图片"
-                    "localImage" -> "本地图片 · ${part.requiredString("path")}"
-                    "audio" -> "已附加音频"
-                    "localAudio" -> "本地音频 · ${part.requiredString("path")}"
-                    "skill" -> "技能 ${part.requiredString("name")} · ${part.requiredString("path")}"
-                    "mention" -> "引用 ${part.requiredString("name")} · ${part.requiredString("path")}"
-                    else -> throw ProtocolException("未知的输入队列内容类型：${part.requiredString("type")}")
+                    "image" -> appText(R.string.label_image_attached)
+                    "localImage" -> appText(R.string.format_local_image, part.requiredString("path"))
+                    "audio" -> appText(R.string.label_audio_attached)
+                    "localAudio" -> appText(R.string.format_local_audio, part.requiredString("path"))
+                    "skill" -> appText(R.string.format_queue_skill, part.requiredString("name"), part.requiredString("path"))
+                    "mention" -> appText(R.string.format_queue_mention, part.requiredString("name"), part.requiredString("path"))
+                    else -> throw ProtocolException(appText(R.string.format_unknown_queue_content, part.requiredString("type")))
                 }
             }
             RuntimeQueuedInput(
@@ -136,7 +139,7 @@ object RuntimeStatusMapper {
             } else {
                 RuntimeActivityStatus.COMPLETED
             }
-            else -> throw ProtocolException("未知 Hook 运行状态：${run.requiredString("status")}")
+            else -> throw ProtocolException(appText(R.string.format_unknown_hook_status, run.requiredString("status")))
         }
         return RuntimeStatusEvent.ActivityChanged(
             RuntimeActivity(
@@ -154,17 +157,17 @@ object RuntimeStatusMapper {
     private fun approvalReview(params: JsonObject): RuntimeStatusEvent {
         val review = params.requiredObject("review")
         val (status, result) = when (review.requiredString("status")) {
-            "inProgress" -> RuntimeActivityStatus.RUNNING to "正在审查操作"
-            "approved" -> RuntimeActivityStatus.COMPLETED to "审查已通过"
-            "denied" -> RuntimeActivityStatus.FAILED to "操作被拒绝"
-            "timedOut" -> RuntimeActivityStatus.WARNING to "审查超时"
-            "aborted" -> RuntimeActivityStatus.WARNING to "审查已中止"
-            else -> throw ProtocolException("未知自动审批审查状态：${review.requiredString("status")}")
+            "inProgress" -> RuntimeActivityStatus.RUNNING to appText(R.string.label_reviewing_action)
+            "approved" -> RuntimeActivityStatus.COMPLETED to appText(R.string.label_approved)
+            "denied" -> RuntimeActivityStatus.FAILED to appText(R.string.label_action_denied)
+            "timedOut" -> RuntimeActivityStatus.WARNING to appText(R.string.label_review_timed_out)
+            "aborted" -> RuntimeActivityStatus.WARNING to appText(R.string.label_review_aborted)
+            else -> throw ProtocolException(appText(R.string.format_unknown_review_status, review.requiredString("status")))
         }
         return RuntimeStatusEvent.ActivityChanged(
             RuntimeActivity(
                 id = "review:${params.requiredString("reviewId")}",
-                title = "自动审批审查",
+                title = appText(R.string.label_automatic_approval_review),
                 detail = listOfNotNull(result, review.optionalString("rationale")).joinToString(" · "),
                 status = status,
                 turnId = params.requiredString("turnId"),
@@ -173,18 +176,18 @@ object RuntimeStatusMapper {
     }
 
     private fun hookEventLabel(event: String): String = when (event) {
-        "preToolUse" -> "工具调用前"
-        "permissionRequest" -> "权限请求时"
-        "postToolUse" -> "工具调用后"
-        "preCompact" -> "上下文压缩前"
-        "postCompact" -> "上下文压缩后"
-        "sessionStart" -> "会话开始时"
-        "sessionEnd" -> "会话结束时"
-        "userPromptSubmit" -> "用户提交消息时"
-        "subagentStart" -> "子 Agent 开始时"
-        "subagentStop" -> "子 Agent 结束时"
-        "stop" -> "任务停止时"
-        "interrupt" -> "任务中断时"
-        else -> throw ProtocolException("未知 Hook 事件：$event")
+        "preToolUse" -> appText(R.string.label_before_tool_call)
+        "permissionRequest" -> appText(R.string.label_on_permission_request)
+        "postToolUse" -> appText(R.string.label_after_tool_call)
+        "preCompact" -> appText(R.string.label_before_compaction)
+        "postCompact" -> appText(R.string.label_after_compaction)
+        "sessionStart" -> appText(R.string.label_at_session_start)
+        "sessionEnd" -> appText(R.string.label_at_session_end)
+        "userPromptSubmit" -> appText(R.string.label_on_user_submission)
+        "subagentStart" -> appText(R.string.label_at_subagent_start_alt)
+        "subagentStop" -> appText(R.string.label_at_subagent_end)
+        "stop" -> appText(R.string.label_on_task_stop)
+        "interrupt" -> appText(R.string.label_on_interruption)
+        else -> throw ProtocolException(appText(R.string.format_unknown_hook_event, event))
     }
 }

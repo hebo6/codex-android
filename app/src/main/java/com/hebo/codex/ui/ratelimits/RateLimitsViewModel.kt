@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.ratelimits
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -81,8 +84,8 @@ class RateLimitsViewModel(
                         usage = usage.getOrElse { previous.usage },
                         updatedAt = if (rateLimits.isSuccess) Instant.now().epochSecond else previous.updatedAt,
                         isRefreshing = false,
-                        errorMessage = rateLimits.exceptionOrNull()?.toUserFacingError("无法刷新额度"),
-                        usageErrorMessage = usage.exceptionOrNull()?.toUserFacingError("无法刷新 Token 用量"),
+                        errorMessage = rateLimits.exceptionOrNull()?.toUserFacingError(appText(R.string.label_cannot_refresh_limits)),
+                        usageErrorMessage = usage.exceptionOrNull()?.toUserFacingError(appText(R.string.label_cannot_refresh_token_usage)),
                     ))
                 }
             }
@@ -112,7 +115,7 @@ class RateLimitsViewModel(
                 .onFailure { error ->
                     mutableState.update { current ->
                         current + (serverId to current.getOrDefault(serverId, RateLimitsUiState()).copy(
-                            resetErrorMessage = error.toUserFacingError("无法重置限额"),
+                            resetErrorMessage = error.toUserFacingError(appText(R.string.label_could_not_reset_limit)),
                         ))
                     }
                 }

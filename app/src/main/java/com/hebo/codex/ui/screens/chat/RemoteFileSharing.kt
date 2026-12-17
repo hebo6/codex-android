@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -18,13 +21,13 @@ internal suspend fun cacheRemoteFileForOpening(
     writeContent: suspend (OutputStream) -> Unit,
 ): Uri = withContext(Dispatchers.IO) {
     val cacheRoot = File(context.cacheDir, REMOTE_FILE_CACHE_DIRECTORY).apply {
-        check(mkdirs() || isDirectory) { "无法创建临时文件目录" }
+        check(mkdirs() || isDirectory) { appText(R.string.label_cannot_create_temp_directory) }
     }
     val expiration = System.currentTimeMillis() - REMOTE_FILE_CACHE_LIFETIME_MILLIS
     cacheRoot.listFiles()?.filter { it.lastModified() < expiration }?.forEach(File::deleteRecursively)
 
     val fileDirectory = File(cacheRoot, UUID.randomUUID().toString()).apply {
-        check(mkdirs()) { "无法创建临时文件目录" }
+        check(mkdirs()) { appText(R.string.label_cannot_create_temp_directory) }
     }
     val cachedFile = File(fileDirectory, fileName)
     try {
@@ -47,7 +50,7 @@ internal fun openCachedRemoteFile(
         clipData = ClipData.newUri(context.contentResolver, fileName, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    val chooser = Intent.createChooser(viewIntent, "使用其他应用打开 $fileName").apply {
+    val chooser = Intent.createChooser(viewIntent, appText(R.string.format_open_with_another_app, fileName)).apply {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(chooser)

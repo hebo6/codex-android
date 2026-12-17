@@ -90,6 +90,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.framework)
     implementation(libs.material)
+    implementation("androidx.appcompat:appcompat:1.7.0")
     implementation(libs.markdown.renderer.code)
     implementation(libs.markdown.renderer.m3)
 

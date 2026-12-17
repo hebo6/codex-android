@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,10 +56,10 @@ internal fun ComposerAccessoryPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
-                    .semantics { stateDescription = if (expanded) "已展开" else "已收起" }
+                    .semantics { stateDescription = if (expanded) appText(R.string.label_expanded) else appText(R.string.label_collapsed) }
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = if (expanded) "收起" else "展开",
+                        onClickLabel = if (expanded) appText(R.string.label_collapse) else appText(R.string.label_expand),
                         onClick = { onExpandedChange(!expanded) },
                     )
                     .padding(horizontal = 12.dp, vertical = 9.dp),

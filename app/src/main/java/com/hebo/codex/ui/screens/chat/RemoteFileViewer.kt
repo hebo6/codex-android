@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -110,7 +114,7 @@ internal fun RemoteFileSheet(
     val previewAlpha by animateFloatAsState(
         targetValue = if (expansionPhase.bodyVisible) 1f else 0f,
         animationSpec = tween(EXPANDABLE_CONTENT_FADE_DURATION_MILLIS),
-        label = "远程文件预览透明度",
+        label = appText(R.string.label_remote_preview_opacity),
     )
 
     val saveLauncher = rememberLauncherForActivityResult(
@@ -124,7 +128,7 @@ internal fun RemoteFileSheet(
                     val bytes = loadedBytes
                     withContext(Dispatchers.IO) {
                         val output = requireNotNull(context.contentResolver.openOutputStream(destination, "w")) {
-                            "无法打开保存位置"
+                            appText(R.string.label_cannot_open_save_location)
                         }
                         output.use {
                             if (bytes != null) it.write(bytes) else downloadFile(target.path, it)
@@ -133,7 +137,7 @@ internal fun RemoteFileSheet(
                 }.onSuccess {
                     onSaved(fileName)
                 }.onFailure { error ->
-                    actionError = error.message ?: "保存文件失败"
+                    actionError = error.message ?: appText(R.string.label_could_not_save_file)
                 }
                 isSaving = false
             }
@@ -151,9 +155,9 @@ internal fun RemoteFileSheet(
                 }
             }.onSuccess { uri ->
                 runCatching { openCachedRemoteFile(context, uri, fileName, mimeType) }
-                    .onFailure { error -> actionError = error.message ?: "没有可打开该文件的应用" }
+                    .onFailure { error -> actionError = error.message ?: appText(R.string.label_no_app_can_open_this_file) }
             }.onFailure { error ->
-                actionError = error.message ?: "无法准备临时文件"
+                actionError = error.message ?: appText(R.string.label_cannot_prepare_temp_file)
             }
             isOpening = false
         }
@@ -166,7 +170,7 @@ internal fun RemoteFileSheet(
             decodeRemotePreview(bytes, fileName)
         }.fold(
             onSuccess = { RemoteLoadState.Ready(it) },
-            onFailure = { RemoteLoadState.Failed(it.message ?: "无法预览文件") },
+            onFailure = { RemoteLoadState.Failed(it.message ?: appText(R.string.label_cannot_preview_file)) },
         )
     }
 
@@ -174,7 +178,7 @@ internal fun RemoteFileSheet(
         val result = runSuspendCatching { getMetadata(target.path) }
             .fold(
                 onSuccess = { RemoteLoadState.Ready(it) },
-                onFailure = { RemoteLoadState.Failed(it.message ?: "无法读取文件信息") },
+                onFailure = { RemoteLoadState.Failed(it.message ?: appText(R.string.label_cannot_read_file_info)) },
             )
         metadataState = result
         if (result is RemoteLoadState.Ready && result.value.isFile && shouldAutoPreviewRemoteFile(fileName)) {
@@ -216,7 +220,7 @@ internal fun RemoteFileSheet(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "关闭文件查看器")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.label_close_file_viewer))
                 }
             }
             SelectionContainer {
@@ -232,18 +236,18 @@ internal fun RemoteFileSheet(
             Spacer(Modifier.height(12.dp))
 
             when (val metadata = metadataState) {
-                RemoteLoadState.Idle, RemoteLoadState.Loading -> CompactLoadingArea("正在读取文件信息")
+                RemoteLoadState.Idle, RemoteLoadState.Loading -> CompactLoadingArea(appText(R.string.label_reading_file_info))
                 is RemoteLoadState.Failed -> CompactMessage(metadata.message, isError = true)
                 is RemoteLoadState.Ready -> {
                     if (!metadata.value.isFile) {
                         CompactMessage(
-                            if (metadata.value.isDirectory) "链接目标是目录" else "链接目标不是普通文件",
+                            if (metadata.value.isDirectory) appText(R.string.label_this_link_points_to_a_directory) else appText(R.string.label_not_a_regular_file),
                             isError = true,
                         )
                     } else {
                         if (metadata.value.isSymlink) {
                             Text(
-                                "此路径是符号链接，将读取它指向的文件",
+                                appText(R.string.label_this_symbolic_link_will_open_its_target_file),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
@@ -270,10 +274,10 @@ internal fun RemoteFileSheet(
                         } else {
                             when (val preview = previewState) {
                                 RemoteLoadState.Idle -> Unit
-                                RemoteLoadState.Loading -> CompactLoadingArea("正在读取文件")
+                                RemoteLoadState.Loading -> CompactLoadingArea(appText(R.string.label_reading_file))
                                 is RemoteLoadState.Failed -> CompactMessage(preview.message, isError = true)
                                 is RemoteLoadState.Ready -> if (preview.value == RemotePreview.Unsupported) {
-                                    CompactMessage("该文件不支持内置预览，可使用其他应用打开或保存到设备")
+                                    CompactMessage(appText(R.string.label_preview_unavailable_open_in_another_app_or_save_to))
                                 }
                             }
                         }
@@ -316,9 +320,9 @@ internal fun RemoteFileSheet(
                                         Spacer(Modifier.width(8.dp))
                                         Text(
                                             when (previewState) {
-                                                RemoteLoadState.Loading -> "预览中"
-                                                is RemoteLoadState.Failed -> "重试"
-                                                else -> "预览"
+                                                RemoteLoadState.Loading -> appText(R.string.label_previewing)
+                                                is RemoteLoadState.Failed -> appText(R.string.label_retry)
+                                                else -> appText(R.string.label_preview)
                                             },
                                         )
                                     }
@@ -334,7 +338,7 @@ internal fun RemoteFileSheet(
                                         Icon(Icons.Rounded.Download, contentDescription = null)
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    Text(if (isSaving) "保存中" else "保存")
+                                    Text(if (isSaving) appText(R.string.label_saving_alt) else appText(R.string.label_save))
                                 }
                                 if (!showPreviewAction) {
                                     OutlinedButton(
@@ -348,7 +352,7 @@ internal fun RemoteFileSheet(
                                             Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
                                         }
                                         Spacer(Modifier.width(8.dp))
-                                        Text(if (isOpening) "准备中" else "其他应用")
+                                        Text(if (isOpening) appText(R.string.label_preparing) else appText(R.string.label_other_apps))
                                     }
                                 }
                             }
@@ -364,7 +368,7 @@ internal fun RemoteFileSheet(
                                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    Text(if (isOpening) "正在准备文件" else "使用其他应用打开")
+                                    Text(if (isOpening) appText(R.string.label_preparing_file) else appText(R.string.label_open_with_another_app))
                                 }
                             }
                         }
@@ -426,7 +430,7 @@ private fun RemotePreviewContent(
 
         RemotePreview.Unsupported -> BoxScopeLoading {
             Text(
-                "该文件不支持内置预览，可使用其他应用打开或保存到设备",
+                appText(R.string.label_preview_unavailable_open_in_another_app_or_save_to),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -442,7 +446,7 @@ private fun SvgFilePreview(
     var showSource by remember(preview, targetLine) { mutableStateOf(targetLine != null) }
     Column(Modifier.fillMaxSize()) {
         PreviewModeSelector(
-            options = listOf("图形", "源码"),
+            options = listOf(appText(R.string.label_graphic), appText(R.string.label_source)),
             selectedIndex = if (showSource) 1 else 0,
             onSelected = { showSource = it == 1 },
         )
@@ -451,7 +455,7 @@ private fun SvgFilePreview(
         } else {
             ZoomableRemoteSvg(
                 svg = preview,
-                contentDescription = "SVG 预览",
+                contentDescription = stringResource(R.string.label_svg_preview),
                 onZoomedChange = onZoomedChange,
             )
         }
@@ -488,7 +492,7 @@ private fun MarkdownFilePreview(
     var showSource by remember(preview, target.line) { mutableStateOf(target.line != null) }
     Column(Modifier.fillMaxSize()) {
         PreviewModeSelector(
-            options = listOf("渲染", "源码"),
+            options = listOf(appText(R.string.label_rendered), appText(R.string.label_source)),
             selectedIndex = if (showSource) 1 else 0,
             onSelected = { showSource = it == 1 },
         )
@@ -514,7 +518,7 @@ private fun FormattedTextFilePreview(preview: RemotePreview.Text, targetLine: In
     var showOriginal by remember(preview, targetLine) { mutableStateOf(targetLine != null) }
     Column(Modifier.fillMaxSize()) {
         PreviewModeSelector(
-            options = listOf("格式化", "原文"),
+            options = listOf(appText(R.string.label_formatted), appText(R.string.label_raw)),
             selectedIndex = if (showOriginal) 1 else 0,
             onSelected = { showOriginal = it == 1 },
         )
@@ -603,7 +607,7 @@ private fun SourceTextPreview(
         if (preview.truncated) {
             item {
                 Text(
-                    "预览内容已截断，保存文件可查看完整内容",
+                    appText(R.string.label_preview_truncated_save_to_see_the_full_file),
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     color = MaterialTheme.colorScheme.tertiary,
                     style = MaterialTheme.typography.labelMedium,
@@ -631,7 +635,7 @@ private fun AnnotatedString.previewLines(): List<AnnotatedString> {
 @Composable
 private fun PreviewTruncatedNotice() {
     Text(
-        "预览内容已截断，保存文件可查看完整内容",
+        appText(R.string.label_preview_truncated_save_to_see_the_full_file),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         color = MaterialTheme.colorScheme.tertiary,
         style = MaterialTheme.typography.labelMedium,

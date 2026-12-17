@@ -2,6 +2,8 @@
 
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -93,7 +95,7 @@ fun HubInputDialog(
                 }
                 when (value) {
                     is HubDialog.SharedTargets -> ChoiceField(
-                        title = "可见范围",
+                        title = appText(R.string.label_visibility),
                         choices = listOf(
                             "UNLISTED" to pluginDiscoverabilityLabel("UNLISTED"),
                             "PRIVATE" to pluginDiscoverabilityLabel("PRIVATE"),
@@ -103,10 +105,10 @@ fun HubInputDialog(
                     )
 
                     HubDialog.CreditsNudge -> ChoiceField(
-                        title = "需要补充的额度",
+                        title = appText(R.string.label_credits_requested),
                         choices = listOf(
-                            "credits" to "额外额度",
-                            "usage_limit" to "用量限制",
+                            "credits" to appText(R.string.label_extra_credits),
+                            "usage_limit" to appText(R.string.label_usage_limits),
                         ),
                         selected = first,
                         onSelect = { first = it },
@@ -147,9 +149,9 @@ fun HubInputDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = when (value) {
-                                HubDialog.Feedback -> "附带日志"
-                                HubDialog.ConfigBatch -> "写入后立即重新加载用户配置"
-                                else -> "保留未填写的现有配置"
+                                HubDialog.Feedback -> appText(R.string.label_include_logs)
+                                HubDialog.ConfigBatch -> appText(R.string.label_reload_user_configuration_after_saving)
+                                else -> appText(R.string.label_keep_unspecified_settings)
                             },
                             modifier = Modifier.weight(1f),
                         )
@@ -166,7 +168,7 @@ fun HubInputDialog(
                 Text(value.confirmLabel)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -208,8 +210,8 @@ fun FeatureDetailsDialog(details: FeatureDetails, onDismiss: () -> Unit) {
                 entry.description.takeIf(String::isNotBlank)?.let {
                     Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                entry.parentId?.let { DetailValue("来源", it) }
-                entry.path?.let { DetailValue("路径", it) }
+                entry.parentId?.let { DetailValue(appText(R.string.label_source_alt), it) }
+                entry.path?.let { DetailValue(appText(R.string.label_path), it) }
                 entry.metadata
                     .filterKeys { it in FEATURE_DETAIL_LABELS }
                     .filterValues(String::isNotBlank)
@@ -227,7 +229,7 @@ fun FeatureDetailsDialog(details: FeatureDetails, onDismiss: () -> Unit) {
                 if (showTechnicalDetails) JsonBlock(entry.rawJson)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_done)) } },
     )
 }
 
@@ -241,7 +243,7 @@ fun RawResultDialog(result: FeatureActionResult, onDismiss: () -> Unit) {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
             ) {
-                Text("操作已完成，服务器响应可在技术详情中查看")
+                Text(stringResource(R.string.label_done_see_technical_details_for_the_server_response))
                 TextButton(onClick = { showTechnicalDetails = !showTechnicalDetails }) {
                     Text(
                         stringResource(
@@ -253,7 +255,7 @@ fun RawResultDialog(result: FeatureActionResult, onDismiss: () -> Unit) {
                 if (showTechnicalDetails) JsonBlock(result.rawJson)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_done)) } },
     )
 }
 
@@ -278,7 +280,7 @@ fun ConfirmationDialog(
                 Text(request.confirmLabel)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -346,71 +348,71 @@ val HubDialog.resultPresentation: ActionResultPresentation
 
 private val HubDialog.dialogTitle: String
     get() = when (this) {
-        HubDialog.SkillRoots -> "Skill 来源目录"
-        HubDialog.AddMarketplace -> "添加插件来源"
-        HubDialog.SharePlugin -> "分享本地插件"
-        HubDialog.ReloadMcp -> "重新加载 MCP"
-        HubDialog.ConfigValue -> "写入配置"
-        HubDialog.ConfigBatch -> "批量写入配置"
-        HubDialog.Feedback -> "提交反馈"
-        HubDialog.ApiKeyLogin -> "API Key 登录"
-        HubDialog.RateLimitReset -> "使用额度重置"
-        HubDialog.CreditsNudge -> "请求补充额度"
-        is HubDialog.McpTool -> "调用 ${entry.title}"
-        is HubDialog.PluginSkill -> "读取 ${entry.title} 的 Skill"
-        is HubDialog.SharedTargets -> "${entry.title} 共享设置"
+        HubDialog.SkillRoots -> appText(R.string.label_skill_source_directory)
+        HubDialog.AddMarketplace -> appText(R.string.label_add_plugin_source)
+        HubDialog.SharePlugin -> appText(R.string.label_share_local_plugin)
+        HubDialog.ReloadMcp -> appText(R.string.label_reload_mcp)
+        HubDialog.ConfigValue -> appText(R.string.label_write_configuration)
+        HubDialog.ConfigBatch -> appText(R.string.label_batch_edit_configuration)
+        HubDialog.Feedback -> appText(R.string.label_send_feedback)
+        HubDialog.ApiKeyLogin -> appText(R.string.label_sign_in_with_api_key)
+        HubDialog.RateLimitReset -> appText(R.string.label_use_a_reset)
+        HubDialog.CreditsNudge -> appText(R.string.label_request_credits)
+        is HubDialog.McpTool -> appText(R.string.format_call, entry.title)
+        is HubDialog.PluginSkill -> appText(R.string.format_read_skill_from, entry.title)
+        is HubDialog.SharedTargets -> appText(R.string.format_sharing_settings_for, entry.title)
     }
 
 private val HubDialog.description: String?
     get() = when (this) {
-        HubDialog.SkillRoots -> "每行填写一个服务端绝对路径"
-        HubDialog.AddMarketplace -> "添加 Git 仓库作为插件目录来源"
-        HubDialog.SharePlugin -> "将服务端本地插件发布为共享插件"
-        HubDialog.ReloadMcp -> "重新读取服务端 MCP 配置并刷新已加载会话"
-        HubDialog.ConfigValue, HubDialog.ConfigBatch -> "此操作会直接修改服务端配置，请确认键和值的作用域"
-        HubDialog.Feedback -> "反馈由当前服务器上传"
-        HubDialog.ApiKeyLogin -> "API Key 将发送至当前服务器完成登录"
-        HubDialog.RateLimitReset -> "确认后将使用一次可用的额度重置，服务器会自动选择可用项"
-        HubDialog.CreditsNudge -> "选择需要补充的额度类型，系统会通知工作区所有者"
-        is HubDialog.McpTool -> "参数必须是合法 JSON，并关联一个会话 ID"
-        is HubDialog.PluginSkill -> "读取远程插件中指定的 Skill"
-        is HubDialog.SharedTargets -> "选择插件的可见范围，并填写需要共享到的目标"
+        HubDialog.SkillRoots -> appText(R.string.label_one_absolute_server_path_per_line)
+        HubDialog.AddMarketplace -> appText(R.string.label_use_a_git_repository_as_a_plugin_source)
+        HubDialog.SharePlugin -> appText(R.string.label_publish_a_local_server_plugin_for_sharing)
+        HubDialog.ReloadMcp -> appText(R.string.label_reload_mcp_settings_and_refresh_open_sessions)
+        HubDialog.ConfigValue, HubDialog.ConfigBatch -> appText(R.string.label_this_changes_the_server_configuration_check_the_scope_of)
+        HubDialog.Feedback -> appText(R.string.label_feedback_is_uploaded_by_this_server)
+        HubDialog.ApiKeyLogin -> appText(R.string.label_the_api_key_will_be_sent_to_this_server)
+        HubDialog.RateLimitReset -> appText(R.string.label_this_uses_one_available_reset_selected_by_the_server)
+        HubDialog.CreditsNudge -> appText(R.string.label_select_a_limit_to_request_more_credits_from_the)
+        is HubDialog.McpTool -> appText(R.string.label_supply_valid_json_and_a_conversation_id)
+        is HubDialog.PluginSkill -> appText(R.string.label_read_a_skill_in_a_remote_plugin)
+        is HubDialog.SharedTargets -> appText(R.string.label_choose_visibility_and_sharing_targets)
     }
 
 private val HubDialog.confirmLabel: String
     get() = when (this) {
-        HubDialog.ReloadMcp -> "重新加载"
-        HubDialog.ApiKeyLogin -> "登录"
-        HubDialog.Feedback -> "提交"
-        is HubDialog.McpTool -> "调用"
-        else -> "确认"
+        HubDialog.ReloadMcp -> appText(R.string.label_reload)
+        HubDialog.ApiKeyLogin -> appText(R.string.label_sign_in)
+        HubDialog.Feedback -> appText(R.string.label_commit)
+        is HubDialog.McpTool -> appText(R.string.label_call)
+        else -> appText(R.string.label_confirm)
     }
 
 private val HubDialog.firstLabel: String?
     get() = when (this) {
-        HubDialog.SkillRoots -> "绝对路径"
-        HubDialog.AddMarketplace -> "Git URL 或 owner/repo"
-        HubDialog.SharePlugin -> "插件绝对路径"
-        HubDialog.ConfigValue -> "配置键路径"
-        HubDialog.ConfigBatch -> "配置编辑 JSON 数组"
-        HubDialog.Feedback -> "分类"
+        HubDialog.SkillRoots -> appText(R.string.label_absolute_path)
+        HubDialog.AddMarketplace -> appText(R.string.label_git_url_or_owner_repo)
+        HubDialog.SharePlugin -> appText(R.string.label_absolute_plugin_path)
+        HubDialog.ConfigValue -> appText(R.string.label_configuration_key_path)
+        HubDialog.ConfigBatch -> appText(R.string.label_configuration_edits_json_array)
+        HubDialog.Feedback -> appText(R.string.label_category)
         HubDialog.ApiKeyLogin -> "API Key"
         HubDialog.RateLimitReset -> null
         HubDialog.CreditsNudge -> null
-        is HubDialog.McpTool -> "参数 JSON"
-        is HubDialog.PluginSkill -> "Skill 名称"
+        is HubDialog.McpTool -> appText(R.string.label_arguments_json)
+        is HubDialog.PluginSkill -> appText(R.string.label_skill_name)
         is HubDialog.SharedTargets -> null
         HubDialog.ReloadMcp -> null
     }
 
 private val HubDialog.secondLabel: String?
     get() = when (this) {
-        HubDialog.AddMarketplace -> "第一行分支或 Tag，后续行稀疏检出路径，均可留空"
-        HubDialog.SharePlugin -> "分享选项 JSON 对象"
-        HubDialog.ConfigValue -> "JSON 值"
-        HubDialog.Feedback -> "原因"
-        is HubDialog.McpTool -> "会话 ID"
-        is HubDialog.SharedTargets -> "共享目标（JSON 格式）"
+        HubDialog.AddMarketplace -> appText(R.string.label_optional_branch_or_tag_on_the_first_line_then)
+        HubDialog.SharePlugin -> appText(R.string.label_sharing_options_json_object)
+        HubDialog.ConfigValue -> appText(R.string.label_json_value)
+        HubDialog.Feedback -> appText(R.string.label_reason)
+        is HubDialog.McpTool -> appText(R.string.label_conversation_id)
+        is HubDialog.SharedTargets -> appText(R.string.label_sharing_targets_json)
         else -> null
     }
 
@@ -492,13 +494,13 @@ fun HubDialog.toAction(first: String, second: String, enabled: Boolean): Feature
 }
 
 private val FEATURE_DETAIL_LABELS = mapOf(
-    "scope" to "作用域",
-    "event" to "触发事件",
-    "trust" to "可信状态",
-    "authStatus" to "认证状态",
-    "accessible" to "可访问",
-    "marketplaceName" to "插件来源",
-    "discoverability" to "可发现性",
+    "scope" to appText(R.string.label_scope),
+    "event" to appText(R.string.label_trigger),
+    "trust" to appText(R.string.label_trust),
+    "authStatus" to appText(R.string.label_authentication_alt),
+    "accessible" to appText(R.string.label_accessible),
+    "marketplaceName" to appText(R.string.label_plugin_sources),
+    "discoverability" to appText(R.string.label_discoverability),
 )
 
 private fun featureDetailValue(key: String, value: String): String = when (key) {
@@ -508,9 +510,9 @@ private fun featureDetailValue(key: String, value: String): String = when (key) 
     "authStatus" -> mcpAuthStatusLabel(value)
 
     "accessible" -> when (value) {
-        "true" -> "可访问"
-        "false" -> "不可访问"
-        else -> "状态未知"
+        "true" -> appText(R.string.label_accessible)
+        "false" -> appText(R.string.label_inaccessible)
+        else -> appText(R.string.label_unknown_status)
     }
 
     "discoverability" -> pluginDiscoverabilityLabel(value)

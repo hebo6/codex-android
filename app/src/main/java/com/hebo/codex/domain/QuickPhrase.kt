@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import kotlinx.coroutines.flow.Flow
 
 data class QuickPhrase(
@@ -9,7 +12,7 @@ data class QuickPhrase(
 )
 
 fun quickPhraseInput(content: String): List<UserInputPart> {
-    require(content.isNotBlank()) { "快捷短语内容不能为空" }
+    require(content.isNotBlank()) { appText(R.string.label_enter_a_quick_phrase) }
     return listOf(UserInputPart.Text(content))
 }
 

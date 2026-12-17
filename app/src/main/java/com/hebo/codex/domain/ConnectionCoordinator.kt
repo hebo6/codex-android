@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -126,7 +129,7 @@ internal class ConnectionCoordinator<K : Any, V : Any>(
                     true
                 }
             }
-            if (!accepted) throw CancellationException("连接尝试已失效")
+            if (!accepted) throw CancellationException(appText(R.string.label_connection_attempt_expired))
             return connection
         } catch (error: CancellationException) {
             candidate?.let(closeConnection)

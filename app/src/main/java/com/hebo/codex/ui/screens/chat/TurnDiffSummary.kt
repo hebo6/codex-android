@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,15 +45,15 @@ internal fun TurnDiffSummary(diff: RuntimeDiff) {
 
     Text(
         text = when {
-            parsed.files.isEmpty() && !partial -> "暂无文件变更"
-            else -> "${if (partial) "已识别 " else ""}${parsed.files.size} 个文件 · +$additions / −$deletions 行"
+            parsed.files.isEmpty() && !partial -> appText(R.string.label_no_file_changes)
+            else -> (if (partial) appText(R.string.label_recognized) else "") + appText(R.string.format_files_lines, parsed.files.size, additions, deletions)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (partial) {
         Text(
-            text = if (diff.truncated) "内容已截断，文件与行数仅统计保留的内容" else "部分变更无法识别，仅统计可识别文件",
+            text = if (diff.truncated) appText(R.string.label_truncated_counts_include_retained_content_only) else appText(R.string.label_counts_include_recognized_files_only),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -75,14 +79,14 @@ internal fun TurnDiffSummary(diff: RuntimeDiff) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${file.kind.label} · 新增 ${file.additions} 行 · 删除 ${file.deletions} 行",
+                        text = appText(R.string.format_lines, file.kind.label, file.additions, file.deletions),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = "查看文件差异",
+                    contentDescription = stringResource(R.string.label_view_diff),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -90,7 +94,7 @@ internal fun TurnDiffSummary(diff: RuntimeDiff) {
     }
     if (partial) {
         TextButton(onClick = { showRawDiff = true }) {
-            Text("查看保留的原始补丁", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.label_view_retained_patch), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     selectedFile?.let { file ->
@@ -102,7 +106,7 @@ internal fun TurnDiffSummary(diff: RuntimeDiff) {
     }
     if (showRawDiff) {
         FullCodeDialog(
-            title = "保留的原始补丁",
+            title = appText(R.string.label_retained_patch),
             text = remember(diff.diff) { AnnotatedString(diff.diff) },
             onDismiss = { showRawDiff = false },
         )
@@ -111,8 +115,8 @@ internal fun TurnDiffSummary(diff: RuntimeDiff) {
 
 private val TurnDiffKind.label: String
     get() = when (this) {
-        TurnDiffKind.ADD -> "新增"
-        TurnDiffKind.UPDATE -> "修改"
-        TurnDiffKind.DELETE -> "删除"
-        TurnDiffKind.RENAME -> "重命名"
+        TurnDiffKind.ADD -> appText(R.string.label_add)
+        TurnDiffKind.UPDATE -> appText(R.string.label_modify)
+        TurnDiffKind.DELETE -> appText(R.string.label_delete)
+        TurnDiffKind.RENAME -> appText(R.string.label_rename)
     }

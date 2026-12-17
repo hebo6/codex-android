@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.ActivityKind
 import com.hebo.codex.domain.ActivityStatus
 import com.hebo.codex.domain.AgentMessagePhase
@@ -124,7 +127,7 @@ object ProtocolMapper {
             when (flag.jsonPrimitive.content) {
                 "waitingOnApproval" -> ThreadActiveFlag.WAITING_APPROVAL
                 "waitingOnUserInput" -> ThreadActiveFlag.WAITING_INPUT
-                else -> throw ProtocolException("未知会话活动标记：$flag")
+                else -> throw ProtocolException(appText(R.string.format_unknown_thread_activity, flag))
             }
         }.toSet()
 
@@ -134,7 +137,8 @@ object ProtocolMapper {
         return ThreadSummary(
             id = thread.requiredString("id"),
             sessionId = thread.requiredString("sessionId"),
-            title = name.ifEmpty { preview.lineSequence().firstOrNull().orEmpty().ifEmpty { "新会话" } },
+            title = name.ifEmpty { preview.lineSequence().firstOrNull().orEmpty().ifEmpty { appText(R.string.label_new_conversation) } },
+            hasPlaceholderTitle = name.isEmpty() && preview.lineSequence().firstOrNull().isNullOrEmpty(),
             preview = preview,
             cwd = thread.requiredString("cwd"),
             createdAt = thread.requiredLong("createdAt"),
@@ -191,7 +195,7 @@ object ProtocolMapper {
             val entry = entryElement.jsonObject
             val turnId = entry.requiredString("turnId")
             if (turnId != expectedTurnId) {
-                throw ProtocolException("thread/items/list 返回了其他回合的项目：$turnId")
+                throw ProtocolException(appText(R.string.format_items_belong_to_another_turn, turnId))
             }
             conversationItem(entry.requiredObject("item"), turnId)
         }
@@ -223,7 +227,7 @@ object ProtocolMapper {
             val turn = element.jsonObject
             val itemsView = turn.requiredString("itemsView")
             if (itemsView != "summary") {
-                throw ProtocolException("分页回合必须使用 itemsView=summary")
+                throw ProtocolException(appText(R.string.label_paged_turns_require_itemsview_summary))
             }
             val turnId = turn.requiredString("id")
             ConversationTurn(
@@ -238,7 +242,7 @@ object ProtocolMapper {
     )
 
     private fun JsonObject.turnError() = (this["error"] as? JsonObject)?.optionalString("message")
-        ?.let { serverError("任务执行失败", it) }
+        ?.let { serverError(appText(R.string.label_task_failed), it) }
 
     fun activeTurnPlan(params: JsonObject): ActiveTurnPlan = ActiveTurnPlan(
         turnId = params.requiredString("turnId"),
@@ -251,7 +255,7 @@ object ProtocolMapper {
                     "pending" -> PlanStepStatus.PENDING
                     "inProgress" -> PlanStepStatus.IN_PROGRESS
                     "completed" -> PlanStepStatus.COMPLETED
-                    else -> throw ProtocolException("未知计划状态：${step.requiredString("status")}")
+                    else -> throw ProtocolException(appText(R.string.format_unknown_plan_status, step.requiredString("status")))
                 },
             )
         },
@@ -349,7 +353,7 @@ object ProtocolMapper {
             requestedPermissions = requestedPermissions(params.requiredObject("permissions")),
         )
 
-        else -> throw ProtocolException("支持的服务端请求未实现：$method")
+        else -> throw ProtocolException(appText(R.string.format_unimplemented_request, method))
     }
 
     internal fun notification(
@@ -405,7 +409,7 @@ object ProtocolMapper {
     fun threadGoal(value: JsonObject): ThreadGoal = ThreadGoal(
         objective = value.requiredString("objective"),
         status = ThreadGoalStatus.entries.singleOrNull { it.wireValue == value.requiredString("status") }
-            ?: throw ProtocolException("未知目标状态：${value.requiredString("status")}"),
+            ?: throw ProtocolException(appText(R.string.format_unknown_goal_status, value.requiredString("status"))),
         tokenBudget = value.optionalLong("tokenBudget"),
         tokensUsed = value.optionalLong("tokensUsed") ?: 0L,
         timeUsedSeconds = value.optionalLong("timeUsedSeconds") ?: 0L,
@@ -429,9 +433,9 @@ object ProtocolMapper {
             ConversationNotice(
                 id = UUID.randomUUID().toString(),
                 message = when (method) {
-                    "thread/archived" -> "会话已归档"
-                    "thread/deleted" -> "会话已删除"
-                    else -> "服务端已关闭会话"
+                    "thread/archived" -> appText(R.string.label_conversation_archived)
+                    "thread/deleted" -> appText(R.string.label_conversation_deleted)
+                    else -> appText(R.string.label_server_closed_the_conversation)
                 },
             ),
         )
@@ -456,11 +460,11 @@ object ProtocolMapper {
         "error" -> {
             val message = params.requiredObject("error").requiredString("message")
             ConversationEvent.NoticeAdded(
-                notice = ConversationNotice(UUID.randomUUID().toString(), "服务器报告错误", message, requiresAttention = true),
+                notice = ConversationNotice(UUID.randomUUID().toString(), appText(R.string.label_server_error), message, requiresAttention = true),
                 terminalError = if (params.optionalBoolean("willRetry") == true) {
                     null
                 } else {
-                    serverError("服务器报告错误", message)
+                    serverError(appText(R.string.label_server_error), message)
                 },
             )
         }
@@ -476,12 +480,12 @@ object ProtocolMapper {
         "model/rerouted" -> ConversationEvent.NoticeAdded(
             ConversationNotice(
                 UUID.randomUUID().toString(),
-                "模型已从 ${params.requiredString("fromModel")} 切换为 ${params.requiredString("toModel")}",
+                appText(R.string.format_model_switched_from_to, params.requiredString("fromModel"), params.requiredString("toModel")),
             ),
         )
 
         "model/verification" -> ConversationEvent.NoticeAdded(
-            ConversationNotice(UUID.randomUUID().toString(), "模型请求需要额外账号验证", requiresAttention = true),
+            ConversationNotice(UUID.randomUUID().toString(), appText(R.string.label_additional_account_verification_required), requiresAttention = true),
         )
 
         "item/started", "item/completed" -> ConversationEvent.ItemUpserted(
@@ -494,13 +498,13 @@ object ProtocolMapper {
 
         "item/agentMessage/delta" -> itemChanged(params, method, markActive = true) { item ->
             val message = item as? ConversationItem.AgentMessage
-                ?: throw ProtocolException("agentMessage delta 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_agentmessage_target))
             message.copy(text = message.text + params.requiredString("delta"))
         }
 
         "item/reasoning/summaryTextDelta" -> itemChanged(params, method, markActive = true) { item ->
             val reasoning = item as? ConversationItem.Reasoning
-                ?: throw ProtocolException("reasoning summary delta 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_reasoning_summary_target))
             reasoning.appendSummaryDelta(
                 summaryIndex = params.requiredInt("summaryIndex"),
                 delta = params.requiredString("delta"),
@@ -509,13 +513,13 @@ object ProtocolMapper {
 
         "item/reasoning/summaryPartAdded" -> itemChanged(params, method, markActive = true) { item ->
             val reasoning = item as? ConversationItem.Reasoning
-                ?: throw ProtocolException("reasoning summary part 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_summary_part_target))
             reasoning.addSummaryPart(params.requiredInt("summaryIndex"))
         }
 
         "item/reasoning/textDelta" -> itemChanged(params, method, markActive = true) { item ->
             val reasoning = item as? ConversationItem.Reasoning
-                ?: throw ProtocolException("reasoning delta 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_reasoning_target))
             reasoning.appendRawContentDelta(
                 contentIndex = params.requiredInt("contentIndex"),
                 delta = params.requiredString("delta"),
@@ -528,7 +532,7 @@ object ProtocolMapper {
 
         "item/fileChange/patchUpdated" -> itemChanged(params, method) { item ->
             val fileChange = item as? ConversationItem.FileChange
-                ?: throw ProtocolException("fileChange patch 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_filechange_target))
             conversationItem(
                 item = JsonObject(
                     mapOf(
@@ -544,13 +548,13 @@ object ProtocolMapper {
 
         "item/plan/delta" -> itemChanged(params, method, markActive = true) { item ->
             val plan = item as? ConversationItem.Plan
-                ?: throw ProtocolException("plan delta 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_plan_target))
             plan.copy(text = plan.text + params.requiredString("delta"))
         }
 
         "item/mcpToolCall/progress" -> itemChanged(params, method) { item ->
             val activity = item as? ConversationItem.Activity
-                ?: throw ProtocolException("MCP progress 的目标类型不正确")
+                ?: throw ProtocolException(appText(R.string.label_invalid_mcp_progress_target))
             activity.copy(
                 details = listOf(activity.details, params.requiredString("message"))
                     .filter(String::isNotBlank)
@@ -581,7 +585,7 @@ object ProtocolMapper {
     private fun ConversationItem.appendCommandOutput(delta: String): ConversationItem = when (this) {
         is ConversationItem.CommandExecution -> copy(output = output + delta)
         is ConversationItem.UserShellCommand -> copy(output = output + delta)
-        else -> throw ProtocolException("command output delta 的目标类型不正确")
+        else -> throw ProtocolException(appText(R.string.label_invalid_command_output_target))
     }
 
     private fun JsonObject.tokenUsageBreakdown() = TokenUsageBreakdown(
@@ -607,7 +611,7 @@ object ProtocolMapper {
                 )
 
                 "unknown" -> CommandAction.Unknown(command)
-                else -> throw ProtocolException("未知命令行为：${action.requiredString("type")}")
+                else -> throw ProtocolException(appText(R.string.format_unknown_command_action, action.requiredString("type")))
             }
         }
 
@@ -615,7 +619,7 @@ object ProtocolMapper {
         if (value == null || value is JsonNull) return null
         val commands = (value as? JsonArray)
             ?.map { it.jsonPrimitive.content }
-            ?: throw ProtocolException("命令规则修订不是数组")
+            ?: throw ProtocolException(appText(R.string.label_command_rules_must_be_an_array))
         return ExecPolicyAmendment(commands, value.toString())
     }
 
@@ -627,7 +631,7 @@ object ProtocolMapper {
                 action = when (amendment.requiredString("action")) {
                     "allow" -> NetworkPolicyRuleAction.ALLOW
                     "deny" -> NetworkPolicyRuleAction.DENY
-                    else -> throw ProtocolException("未知网络规则操作：${amendment.requiredString("action")}")
+                    else -> throw ProtocolException(appText(R.string.format_unknown_network_rule, amendment.requiredString("action")))
                 },
                 responseJson = element.toString(),
             )
@@ -657,7 +661,7 @@ object ProtocolMapper {
                 questions = when (val questions = item["questions"]) {
                     null, JsonNull -> emptyList()
                     is JsonArray -> questions.map(::asyncUserInputQuestion)
-                    else -> throw ProtocolException("助手消息 questions 必须是数组")
+                    else -> throw ProtocolException(appText(R.string.label_assistant_questions_must_be_an_array))
                 },
             )
 
@@ -728,7 +732,7 @@ object ProtocolMapper {
                 id = id,
                 turnId = turnId,
                 kind = ActivityKind.CONTEXT_COMPACTION,
-                title = "压缩上下文",
+                title = appText(R.string.label_compact_context),
                 details = "",
                 status = ActivityStatus.COMPLETED,
             )
@@ -737,7 +741,7 @@ object ProtocolMapper {
                 id = id,
                 turnId = turnId,
                 kind = ActivityKind.REVIEW,
-                title = if (type == "enteredReviewMode") "进入审查" else "完成审查",
+                title = if (type == "enteredReviewMode") appText(R.string.label_enter_review) else appText(R.string.label_finish_review),
                 details = item.optionalString("review").orEmpty(),
                 status = ActivityStatus.COMPLETED,
             )
@@ -746,7 +750,7 @@ object ProtocolMapper {
                 item = item,
                 turnId = turnId,
                 kind = ActivityKind.HOOK,
-                title = "Hook 提示",
+                title = appText(R.string.label_hook_message),
                 details = item.requiredArray("fragments").joinToString("\n") { fragment ->
                     fragment.jsonObject.requiredString("text")
                 },
@@ -774,7 +778,7 @@ object ProtocolMapper {
                 item = item,
                 turnId = turnId,
                 kind = ActivityKind.IMAGE_GENERATION,
-                title = "生成图片",
+                title = appText(R.string.label_generate_image),
                 summary = item.optionalString("revisedPrompt"),
                 details = item.optionalString("savedPath").orEmpty(),
                 technicalDetails = item.withoutLargeImageResult(),
@@ -793,8 +797,8 @@ object ProtocolMapper {
                 item = item,
                 turnId = turnId,
                 kind = ActivityKind.UNKNOWN,
-                title = "未知活动",
-                summary = "客户端尚未支持此类活动",
+                title = appText(R.string.label_unknown_activity),
+                summary = appText(R.string.label_unsupported_activity),
                 technicalDetails = item.compactText(),
             )
         }
@@ -829,7 +833,7 @@ object ProtocolMapper {
                 processId = item.optionalString("processId"),
             )
 
-            else -> throw ProtocolException("未知命令执行来源：${item.optionalString("source")}")
+            else -> throw ProtocolException(appText(R.string.format_unknown_command_source, item.optionalString("source")))
         }
     }
 
@@ -862,7 +866,7 @@ object ProtocolMapper {
             "image" -> {
                 val url = value.optionalString("url")
                 val fileId = value.optionalString("fileId")
-                if (url == null && fileId == null) throw ProtocolException("图片缺少 url 或 fileId")
+                if (url == null && fileId == null) throw ProtocolException(appText(R.string.label_image_requires_url_or_fileid))
                 UserMessagePart.Image(url = url, fileId = fileId)
             }
             "localImage" -> UserMessagePart.LocalImage(value.requiredString("path"))
@@ -870,7 +874,7 @@ object ProtocolMapper {
             "localAudio" -> UserMessagePart.LocalAudio(value.requiredString("path"))
             "skill" -> UserMessagePart.Skill(value.requiredString("name"), value.requiredString("path"))
             "mention" -> UserMessagePart.Mention(value.requiredString("name"), value.requiredString("path"))
-            else -> throw ProtocolException("未知用户输入类型：${value.requiredString("type")}")
+            else -> throw ProtocolException(appText(R.string.format_unknown_input_type, value.requiredString("type")))
         }
     }
 
@@ -881,7 +885,7 @@ object ProtocolMapper {
             "add" -> FileChangeKind.Add
             "delete" -> FileChangeKind.Delete
             "update" -> FileChangeKind.Update(movePath = kindValue.optionalString("move_path"))
-            else -> throw ProtocolException("未知文件修改类型：$type")
+            else -> throw ProtocolException(appText(R.string.format_unknown_change_type, type))
         }
         return ChangedFile(
             path = value.requiredString("path"),
@@ -899,7 +903,7 @@ object ProtocolMapper {
                     "read" -> FileSystemAccessMode.READ
                     "write" -> FileSystemAccessMode.WRITE
                     "deny" -> FileSystemAccessMode.DENY
-                    else -> throw ProtocolException("未知文件权限：${entry.requiredString("access")}")
+                    else -> throw ProtocolException(appText(R.string.format_unknown_file_permissions, entry.requiredString("access")))
                 },
             )
         }
@@ -914,7 +918,7 @@ object ProtocolMapper {
             "path" -> FileSystemPermissionTarget.Path(requiredString("path"))
             "glob_pattern" -> FileSystemPermissionTarget.GlobPattern(requiredString("pattern"))
             "special" -> requiredObject("value").toSpecialFileSystemPermissionTarget()
-            else -> throw ProtocolException("未知文件权限目标：${requiredString("type")}")
+            else -> throw ProtocolException(appText(R.string.format_unknown_file_target, requiredString("type")))
         }
 
     private fun JsonObject.toSpecialFileSystemPermissionTarget(): FileSystemPermissionTarget =
@@ -925,7 +929,7 @@ object ProtocolMapper {
             "tmpdir" -> FileSystemPermissionTarget.TempDirectory
             "slash_tmp" -> FileSystemPermissionTarget.SlashTmp
             "unknown" -> FileSystemPermissionTarget.Unknown(requiredString("path"), optionalString("subpath"))
-            else -> throw ProtocolException("未知特殊文件权限目标：${requiredString("kind")}")
+            else -> throw ProtocolException(appText(R.string.format_unknown_special_target, requiredString("kind")))
         }
 
     private fun activityStatus(value: String?): ActivityStatus = when (value) {
@@ -935,32 +939,32 @@ object ProtocolMapper {
         "failed" -> ActivityStatus.FAILED
         "declined" -> ActivityStatus.DECLINED
         null -> ActivityStatus.COMPLETED
-        else -> throw ProtocolException("未知活动状态：$value")
+        else -> throw ProtocolException(appText(R.string.format_unknown_activity_status, value))
     }
 
     private fun agentMessagePhase(value: String?): AgentMessagePhase? = when (value) {
         null -> null
         "commentary" -> AgentMessagePhase.COMMENTARY
         "final_answer" -> AgentMessagePhase.FINAL_ANSWER
-        else -> throw ProtocolException("未知助手消息阶段：$value")
+        else -> throw ProtocolException(appText(R.string.format_unknown_message_phase, value))
     }
 
     private fun agentMessageDelivery(value: String?): AgentMessageDelivery? = when (value) {
         null -> null
         "async" -> AgentMessageDelivery.ASYNC
-        else -> throw ProtocolException("未知助手消息投递方式：$value")
+        else -> throw ProtocolException(appText(R.string.format_unknown_delivery, value))
     }
 
     private fun asyncUserInputQuestion(element: JsonElement): AsyncUserInputQuestion {
-        val value = element as? JsonObject ?: throw ProtocolException("异步问题必须是对象")
+        val value = element as? JsonObject ?: throw ProtocolException(appText(R.string.label_async_question_must_be_an_object))
         val options = when (val options = value["options"]) {
             null, JsonNull -> emptyList()
             is JsonArray -> options.map { option ->
                 val text = option as? JsonPrimitive
-                if (text?.isString != true) throw ProtocolException("异步问题选项必须是字符串")
+                if (text?.isString != true) throw ProtocolException(appText(R.string.label_options_must_be_strings))
                 text.content
             }
-            else -> throw ProtocolException("异步问题 options 必须是数组")
+            else -> throw ProtocolException(appText(R.string.label_async_options_must_be_an_array))
         }
         return AsyncUserInputQuestion(title = value.requiredString("title"), options = options)
     }
@@ -969,7 +973,7 @@ object ProtocolMapper {
         "in_progress" -> ActivityStatus.IN_PROGRESS
         "completed" -> ActivityStatus.COMPLETED
         "failed" -> ActivityStatus.FAILED
-        else -> throw ProtocolException("未知图片生成状态：$value")
+        else -> throw ProtocolException(appText(R.string.format_unknown_image_status, value))
     }
 
     private fun JsonObject.toThreadStatus(): ThreadRuntimeStatus = when (requiredString("type")) {
@@ -977,13 +981,13 @@ object ProtocolMapper {
         "idle" -> ThreadRuntimeStatus.IDLE
         "active" -> ThreadRuntimeStatus.ACTIVE
         "systemError" -> ThreadRuntimeStatus.SYSTEM_ERROR
-        else -> throw ProtocolException("未知会话状态：${requiredString("type")}")
+        else -> throw ProtocolException(appText(R.string.format_unknown_conversation_status, requiredString("type")))
     }
 
     private fun String.toThreadHistoryMode(): ThreadHistoryMode = when (this) {
         "legacy" -> ThreadHistoryMode.LEGACY
         "paginated" -> ThreadHistoryMode.PAGINATED
-        else -> throw ProtocolException("未知历史格式：$this")
+        else -> throw ProtocolException(appText(R.string.format_unknown_history_format, this))
     }
 
     private fun String.toConversationTurnStatus(): ConversationTurnStatus = when (this) {
@@ -991,7 +995,7 @@ object ProtocolMapper {
         "completed" -> ConversationTurnStatus.COMPLETED
         "interrupted" -> ConversationTurnStatus.INTERRUPTED
         "failed" -> ConversationTurnStatus.FAILED
-        else -> throw ProtocolException("未知 turn 状态：$this")
+        else -> throw ProtocolException(appText(R.string.format_unknown_turn_status, this))
     }
 
     private fun agentTool(tool: String): AgentTool = when (tool) {
@@ -1004,7 +1008,7 @@ object ProtocolMapper {
         "followupTask" -> AgentTool.FOLLOWUP_TASK
         "interruptAgent" -> AgentTool.INTERRUPT
         "listAgents" -> AgentTool.LIST
-        else -> throw ProtocolException("未知协作代理操作：$tool")
+        else -> throw ProtocolException(appText(R.string.format_unknown_agent_tool, tool))
     }
 
     private fun agentStatus(status: String): AgentStatus = when (status) {
@@ -1015,7 +1019,7 @@ object ProtocolMapper {
         "errored" -> AgentStatus.ERRORED
         "shutdown" -> AgentStatus.SHUTDOWN
         "notFound" -> AgentStatus.NOT_FOUND
-        else -> throw ProtocolException("未知子代理状态：$status")
+        else -> throw ProtocolException(appText(R.string.format_unknown_subagent_status, status))
     }
 
     private fun subAgentActivityKind(kind: String): SubAgentActivityKind = when (kind) {
@@ -1023,7 +1027,7 @@ object ProtocolMapper {
         "interacted" -> SubAgentActivityKind.INTERACTED
         "interrupted" -> SubAgentActivityKind.INTERRUPTED
         "completed" -> SubAgentActivityKind.COMPLETED
-        else -> throw ProtocolException("未知子代理活动：$kind")
+        else -> throw ProtocolException(appText(R.string.format_unknown_subagent_activity, kind))
     }
 
     private fun webSearchActivity(item: JsonObject, turnId: String): ConversationItem.Activity {
@@ -1040,37 +1044,37 @@ object ProtocolMapper {
                     .distinct()
                 // action 的搜索词是完整参数，顶层 query 仅是服务端生成的操作摘要
                 val searchTerms = queries.ifEmpty { listOfNotNull(query) }
-                title = if (searchTerms.size > 1) "搜索网页 · ${searchTerms.size} 个关键词" else "搜索网页"
+                title = if (searchTerms.size > 1) appText(R.string.format_search_web_terms, searchTerms.size) else appText(R.string.label_search_web)
                 summary = searchTerms.firstOrNull()
                 details = when (searchTerms.size) {
                     0 -> ""
-                    1 -> "搜索词\n${searchTerms.single()}"
-                    else -> "搜索词\n" + searchTerms.mapIndexed { index, term -> "${index + 1}. $term" }
+                    1 -> appText(R.string.format_search_terms_n, searchTerms.single())
+                    else -> appText(R.string.label_search_terms_n) + searchTerms.mapIndexed { index, term -> "${index + 1}. $term" }
                         .joinToString("\n\n")
                 }
             }
             "openPage" -> {
                 val url = action.optionalString("url")?.takeIf(String::isNotBlank)
-                title = "打开网页"
+                title = appText(R.string.label_open_page)
                 summary = url
-                details = url?.let { "网址\n$it" }.orEmpty()
+                details = url?.let { appText(R.string.format_url_n, it) }.orEmpty()
             }
             "findInPage" -> {
                 val url = action.optionalString("url")?.takeIf(String::isNotBlank)
                 val pattern = action.optionalString("pattern")?.takeIf(String::isNotBlank)
-                title = "页内查找"
+                title = appText(R.string.label_find_on_page)
                 summary = pattern
                 details = listOfNotNull(
-                    pattern?.let { "查找内容\n$it" },
-                    url?.let { "网址\n$it" },
+                    pattern?.let { appText(R.string.format_find_n, it) },
+                    url?.let { appText(R.string.format_url_n, it) },
                 ).joinToString("\n\n")
             }
             null, "other" -> {
-                title = "网页搜索"
+                title = appText(R.string.label_web_search)
                 summary = query
-                details = query?.let { "操作内容\n$it" }.orEmpty()
+                details = query?.let { appText(R.string.format_action_n, it) }.orEmpty()
             }
-            else -> throw ProtocolException("未知网页搜索操作：$type")
+            else -> throw ProtocolException(appText(R.string.format_unknown_search_action, type))
         }
         return genericActivity(
             item = item,
@@ -1095,7 +1099,7 @@ object ProtocolMapper {
                 result.optionalString("snippet"),
             ).filter(String::isNotBlank).joinToString("\n").takeIf(String::isNotBlank)
         }
-        return if (results.isEmpty()) "" else "搜索结果\n${results.joinToString("\n\n")}"
+        return if (results.isEmpty()) "" else appText(R.string.format_results_n, results.joinToString("\n\n"))
     }
 
     private fun JsonObject.dynamicToolOutputText(): String = (this["contentItems"] as? JsonArray).orEmpty()
@@ -1103,8 +1107,8 @@ object ProtocolMapper {
         .joinToString("\n") { content ->
             when (content.requiredString("type")) {
                 "inputText" -> content.requiredString("text")
-                "inputImage" -> "[图片]"
-                else -> throw ProtocolException("未知动态工具输出类型：${content.requiredString("type")}")
+                "inputImage" -> appText(R.string.label_image_alt)
+                else -> throw ProtocolException(appText(R.string.format_unknown_tool_output, content.requiredString("type")))
             }
         }
 
@@ -1115,57 +1119,57 @@ object ProtocolMapper {
     private fun String.fileName(): String = substringAfterLast('/').ifBlank { this }
 
     private fun formatDurationMillis(durationMillis: Long): String = when {
-        durationMillis < 1_000 -> "$durationMillis 毫秒"
-        durationMillis < 60_000 -> "${durationMillis / 1_000} 秒"
-        else -> "${durationMillis / 60_000} 分钟"
+        durationMillis < 1_000 -> appText(R.string.format_ms, durationMillis)
+        durationMillis < 60_000 -> appText(R.string.format_s, durationMillis / 1_000)
+        else -> appText(R.string.format_min, durationMillis / 60_000)
     }
 
     private fun JsonElement?.optionalArray(fieldName: String): JsonArray = when (this) {
         null, JsonNull -> JsonArray(emptyList())
         is JsonArray -> this
-        else -> throw ProtocolException("协议字段 $fieldName 不是数组")
+        else -> throw ProtocolException(appText(R.string.format_expected_array_for, fieldName))
     }
 }
 
 internal fun JsonObject.requiredString(name: String): String =
     (this[name] as? JsonPrimitive)?.contentOrNull
-        ?: throw ProtocolException("协议字段 $name 缺失或不是字符串")
+        ?: throw ProtocolException(appText(R.string.format_expected_string_for, name))
 
 internal fun JsonObject.optionalString(name: String): String? =
     (this[name] as? JsonPrimitive)?.contentOrNull
 
 internal fun JsonObject.requiredLong(name: String): Long =
     (this[name] as? JsonPrimitive)?.longOrNull
-        ?: throw ProtocolException("协议字段 $name 缺失或不是整数")
+        ?: throw ProtocolException(appText(R.string.format_expected_integer_for, name))
 
 internal fun JsonObject.requiredInt(name: String): Int =
     (this[name] as? JsonPrimitive)?.intOrNull
-        ?: throw ProtocolException("协议字段 $name 缺失或不是 Int 范围内的整数")
+        ?: throw ProtocolException(appText(R.string.format_expected_int_for, name))
 
 internal fun JsonObject.optionalLong(name: String): Long? =
     (this[name] as? JsonPrimitive)?.longOrNull
 
 internal fun JsonObject.requiredDouble(name: String): Double =
     (this[name] as? JsonPrimitive)?.doubleOrNull
-        ?: throw ProtocolException("协议字段 $name 缺失或不是数字")
+        ?: throw ProtocolException(appText(R.string.format_expected_number_for, name))
 
 internal fun JsonObject.optionalBoolean(name: String): Boolean? =
     (this[name] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull()
 
 internal fun JsonObject.requiredBoolean(name: String): Boolean =
-    optionalBoolean(name) ?: throw ProtocolException("协议字段 $name 缺失或不是布尔值")
+    optionalBoolean(name) ?: throw ProtocolException(appText(R.string.format_expected_boolean_for, name))
 
 internal fun JsonObject.requiredObject(name: String): JsonObject =
-    this[name] as? JsonObject ?: throw ProtocolException("协议字段 $name 缺失或不是对象")
+    this[name] as? JsonObject ?: throw ProtocolException(appText(R.string.format_expected_object_for, name))
 
 internal fun JsonObject.optionalObject(name: String): JsonObject? = when (val value = this[name]) {
     null, JsonNull -> null
     is JsonObject -> value
-    else -> throw ProtocolException("协议字段 $name 不是对象或 null")
+    else -> throw ProtocolException(appText(R.string.format_expected_object_or_null_for, name))
 }
 
 internal fun JsonObject.requiredArray(name: String): JsonArray =
-    this[name] as? JsonArray ?: throw ProtocolException("协议字段 $name 缺失或不是数组")
+    this[name] as? JsonArray ?: throw ProtocolException(appText(R.string.format_expected_array_for_alt, name))
 
 private fun JsonObject.stringArray(name: String): List<String> =
     if (containsKey(name)) requiredArray(name).map { it.jsonPrimitive.content } else emptyList()

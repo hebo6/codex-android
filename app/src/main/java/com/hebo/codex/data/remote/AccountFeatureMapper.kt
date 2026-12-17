@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.AccountPlan
 import com.hebo.codex.domain.AccountRateLimit
 import com.hebo.codex.domain.AccountRateLimits
@@ -39,7 +42,7 @@ internal object AccountFeatureMapper {
         "edu_plus" -> AccountPlan.EDUCATION_PLUS
         "edu_pro" -> AccountPlan.EDUCATION_PRO
         "unknown" -> AccountPlan.UNKNOWN
-        else -> throw ProtocolException("未知账号计划：$value")
+        else -> throw ProtocolException(appText(R.string.format_unknown_plan, value))
     }
 
     fun rateLimits(value: JsonObject): AccountRateLimits {
@@ -81,9 +84,9 @@ internal object AccountFeatureMapper {
         credits = optionalObject("credits")?.let { credits ->
             CreditBalance(
                 hasCredits = credits.optionalBoolean("hasCredits")
-                    ?: throw ProtocolException("额度信息缺少 hasCredits"),
+                    ?: throw ProtocolException(appText(R.string.label_missing_hascredits)),
                 unlimited = credits.optionalBoolean("unlimited")
-                    ?: throw ProtocolException("额度信息缺少 unlimited"),
+                    ?: throw ProtocolException(appText(R.string.label_missing_unlimited)),
                 balance = credits.optionalString("balance"),
             )
         },
@@ -124,22 +127,22 @@ internal object AccountFeatureMapper {
     private fun JsonObject.optionalObject(name: String): JsonObject? = when (val element = this[name]) {
         null, JsonNull -> null
         is JsonObject -> element
-        else -> throw ProtocolException("协议字段 $name 不是对象或 null")
+        else -> throw ProtocolException(appText(R.string.format_expected_object_or_null_for, name))
     }
 
     private fun JsonObject.optionalArray(name: String): JsonArray? = when (val element = this[name]) {
         null, JsonNull -> null
         is JsonArray -> element
-        else -> throw ProtocolException("协议字段 $name 不是数组或 null")
+        else -> throw ProtocolException(appText(R.string.format_expected_array_or_null_for, name))
     }
 
     private fun JsonElement.requireObject(name: String): JsonObject = this as? JsonObject
-        ?: throw ProtocolException("协议字段 $name 的元素不是对象")
+        ?: throw ProtocolException(appText(R.string.format_invalid_object_in, name))
 
     private fun String.toLocalDate(): LocalDate = try {
         LocalDate.parse(this)
     } catch (error: DateTimeParseException) {
-        throw ProtocolException("Token 用量日期格式无效：$this", error)
+        throw ProtocolException(appText(R.string.format_invalid_token_usage_date, this), error)
     }
 
     private fun String.toRateLimitReachedType(): RateLimitReachedType = when (this) {
@@ -148,13 +151,13 @@ internal object AccountFeatureMapper {
         "workspace_member_credits_depleted" -> RateLimitReachedType.WORKSPACE_MEMBER_CREDITS_DEPLETED
         "workspace_owner_usage_limit_reached" -> RateLimitReachedType.WORKSPACE_OWNER_USAGE_LIMIT_REACHED
         "workspace_member_usage_limit_reached" -> RateLimitReachedType.WORKSPACE_MEMBER_USAGE_LIMIT_REACHED
-        else -> throw ProtocolException("未知额度状态：$this")
+        else -> throw ProtocolException(appText(R.string.format_unknown_credit_status, this))
     }
 
     private fun String.toRateLimitResetType(): RateLimitResetType = when (this) {
         "codexRateLimits" -> RateLimitResetType.CODEX_RATE_LIMITS
         "unknown" -> RateLimitResetType.UNKNOWN
-        else -> throw ProtocolException("未知额度重置类型：$this")
+        else -> throw ProtocolException(appText(R.string.format_unknown_reset_type, this))
     }
 
     private fun String.toRateLimitResetCreditStatus(): RateLimitResetCreditStatus = when (this) {
@@ -162,6 +165,6 @@ internal object AccountFeatureMapper {
         "redeeming" -> RateLimitResetCreditStatus.REDEEMING
         "redeemed" -> RateLimitResetCreditStatus.REDEEMED
         "unknown" -> RateLimitResetCreditStatus.UNKNOWN
-        else -> throw ProtocolException("未知额度重置状态：$this")
+        else -> throw ProtocolException(appText(R.string.format_unknown_reset_status, this))
     }
 }

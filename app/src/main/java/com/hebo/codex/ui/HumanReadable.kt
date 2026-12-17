@@ -1,5 +1,7 @@
 package com.hebo.codex.ui
 
+import com.hebo.codex.appText
+
 import com.hebo.codex.R
 import com.hebo.codex.domain.AccountPlan
 import com.hebo.codex.domain.AccountType
@@ -143,7 +145,7 @@ val WorkspaceMessageType.displayLabelRes: Int
         WorkspaceMessageType.UNKNOWN -> R.string.workspace_message_unknown
     }
 
-fun formatCount(value: Long): String = NumberFormat.getIntegerInstance(Locale.CHINA).format(value)
+fun formatCount(value: Long): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
 
 private data class CompactCountUnit(
     val divisor: Double,
@@ -190,66 +192,66 @@ fun formatDurationSeconds(seconds: Long): String {
     val minutes = safeSeconds % 3_600 / 60
     val remainingSeconds = safeSeconds % 60
     return when {
-        days > 0 -> if (hours > 0) "$days 天 $hours 小时" else "$days 天"
-        hours > 0 -> if (minutes > 0) "$hours 小时 $minutes 分钟" else "$hours 小时"
-        minutes > 0 -> if (remainingSeconds > 0) "$minutes 分钟 $remainingSeconds 秒" else "$minutes 分钟"
-        else -> "$remainingSeconds 秒"
+        days > 0 -> if (hours > 0) appText(R.string.format_d_h, days, hours) else appText(R.string.format_d, days)
+        hours > 0 -> if (minutes > 0) appText(R.string.format_h_m, hours, minutes) else appText(R.string.format_h, hours)
+        minutes > 0 -> if (remainingSeconds > 0) appText(R.string.format_m_s, minutes, remainingSeconds) else appText(R.string.format_min, minutes)
+        else -> appText(R.string.format_s, remainingSeconds)
     }
 }
 
 fun formatPercent(value: Double): String = if (value % 1.0 == 0.0) {
     "${value.toInt()}%"
 } else {
-    String.format(Locale.CHINA, "%.1f%%", value)
+    String.format(Locale.getDefault(), "%.1f%%", value)
 }
 
 fun formatDateTime(epochSeconds: Long, zoneId: ZoneId = ZoneId.systemDefault()): String =
-    DateTimeFormatter.ofPattern("M月d日 HH:mm", Locale.CHINA)
+    DateTimeFormatter.ofPattern(appText(R.string.label_mmm_d_hh_mm), Locale.getDefault())
         .withZone(zoneId)
         .format(Instant.ofEpochSecond(epochSeconds))
 
 fun formatDate(date: LocalDate): String =
-    DateTimeFormatter.ofPattern("yyyy年M月d日", Locale.CHINA).format(date)
+    DateTimeFormatter.ofPattern(appText(R.string.label_mmm_d_yyyy), Locale.getDefault()).format(date)
 
 fun featureScopeLabel(value: String): String = when (value.lowercase()) {
-    "system" -> "系统"
-    "user", "personal" -> "个人"
-    "project", "repo" -> "项目"
-    "admin", "managed" -> "管理员"
-    else -> "其他作用域"
+    "system" -> appText(R.string.label_system)
+    "user", "personal" -> appText(R.string.label_personal)
+    "project", "repo" -> appText(R.string.label_project)
+    "admin", "managed" -> appText(R.string.label_administrator)
+    else -> appText(R.string.label_other_scope)
 }
 
 fun featureTrustLabel(value: String): String = when (value.lowercase()) {
-    "trusted" -> "可信"
-    "untrusted" -> "不可信"
-    else -> "信任状态未知"
+    "trusted" -> appText(R.string.label_trusted)
+    "untrusted" -> appText(R.string.label_untrusted)
+    else -> appText(R.string.label_trust_unknown)
 }
 
 fun hookEventLabel(value: String): String = when (value) {
-    "PreToolUse" -> "工具调用前"
-    "PermissionRequest" -> "权限请求时"
-    "PostToolUse" -> "工具调用后"
-    "PreCompact" -> "上下文压缩前"
-    "PostCompact" -> "上下文压缩后"
-    "SessionStart" -> "会话开始时"
-    "UserPromptSubmit" -> "用户提交消息时"
-    "SubagentStart" -> "子代理开始时"
-    "SubagentStop" -> "子代理结束时"
-    "Stop" -> "任务停止时"
-    else -> "未知事件"
+    "PreToolUse" -> appText(R.string.label_before_tool_call)
+    "PermissionRequest" -> appText(R.string.label_on_permission_request)
+    "PostToolUse" -> appText(R.string.label_after_tool_call)
+    "PreCompact" -> appText(R.string.label_before_compaction)
+    "PostCompact" -> appText(R.string.label_after_compaction)
+    "SessionStart" -> appText(R.string.label_at_session_start)
+    "UserPromptSubmit" -> appText(R.string.label_on_user_submission)
+    "SubagentStart" -> appText(R.string.label_at_subagent_start)
+    "SubagentStop" -> appText(R.string.label_at_subagent_stop)
+    "Stop" -> appText(R.string.label_on_task_stop)
+    else -> appText(R.string.label_unknown_event)
 }
 
 fun mcpAuthStatusLabel(value: String): String = when (value) {
-    "notLoggedIn" -> "待登录"
-    "bearerToken" -> "令牌认证"
-    "oAuth" -> "OAuth 已认证"
-    "unsupported" -> "无需认证"
-    else -> "认证状态未知"
+    "notLoggedIn" -> appText(R.string.label_sign_in_required)
+    "bearerToken" -> appText(R.string.label_token_authentication)
+    "oAuth" -> appText(R.string.label_oauth_authorized)
+    "unsupported" -> appText(R.string.label_no_authentication_required)
+    else -> appText(R.string.label_authentication_unknown)
 }
 
 fun pluginDiscoverabilityLabel(value: String): String = when (value) {
-    "LISTED" -> "公开展示"
-    "UNLISTED" -> "仅通过链接访问"
-    "PRIVATE" -> "仅指定成员访问"
-    else -> "可见范围未知"
+    "LISTED" -> appText(R.string.label_public)
+    "UNLISTED" -> appText(R.string.label_anyone_with_the_link)
+    "PRIVATE" -> appText(R.string.label_selected_members_only)
+    else -> appText(R.string.label_visibility_unknown)
 }

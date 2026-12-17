@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.util.Log
 import com.hebo.codex.data.local.ServerSettings
 import com.hebo.codex.data.local.ServerStore
@@ -105,7 +108,7 @@ class CodexRepository(
         onFailed = { serverId, error ->
             mutableConnectionStatuses.updateValue(
                 serverId,
-                ConnectionStatus.Failed(error.toUserFacingError("连接服务器失败")),
+                ConnectionStatus.Failed(error.toUserFacingError(appText(R.string.label_server_connection_failed))),
             )
         },
         onCancelled = { serverId ->
@@ -141,11 +144,11 @@ class CodexRepository(
         proxyId: String? = null,
     ): ServerProfile {
         val normalizedName = name.trim()
-        require(normalizedName.isNotEmpty()) { "请输入服务器名称" }
-        require(serverStore.settings.first().servers.none { it.name == normalizedName }) { "服务器名称已存在" }
+        require(normalizedName.isNotEmpty()) { appText(R.string.label_enter_a_server_name) }
+        require(serverStore.settings.first().servers.none { it.name == normalizedName }) { appText(R.string.label_server_name_already_exists) }
         val normalizedEndpoint = validateWebSocketEndpoint(endpoint)
         val normalizedToken = validateCapabilityToken(token)
-        require(proxyId == null || serverStore.settings.first().proxies.any { it.id == proxyId }) { "代理不存在" }
+        require(proxyId == null || serverStore.settings.first().proxies.any { it.id == proxyId }) { appText(R.string.label_proxy_not_found) }
 
         val profile = ServerProfile(
             id = UUID.randomUUID().toString(),
@@ -175,13 +178,13 @@ class CodexRepository(
         proxyId: String? = null,
     ): ServerProfile {
         val settings = serverStore.settings.first()
-        val current = settings.servers.singleOrNull { it.id == serverId } ?: error("服务器不存在")
+        val current = settings.servers.singleOrNull { it.id == serverId } ?: error(appText(R.string.label_server_not_found_alt))
         val normalizedName = name.trim()
-        require(normalizedName.isNotEmpty()) { "请输入服务器名称" }
-        require(settings.servers.none { it.id != serverId && it.name == normalizedName }) { "服务器名称已存在" }
+        require(normalizedName.isNotEmpty()) { appText(R.string.label_enter_a_server_name) }
+        require(settings.servers.none { it.id != serverId && it.name == normalizedName }) { appText(R.string.label_server_name_already_exists) }
         val normalizedEndpoint = validateWebSocketEndpoint(endpoint)
         val normalizedToken = validateCapabilityToken(token)
-        require(proxyId == null || settings.proxies.any { it.id == proxyId }) { "代理不存在" }
+        require(proxyId == null || settings.proxies.any { it.id == proxyId }) { appText(R.string.label_proxy_not_found) }
 
         val profile = current.copy(name = normalizedName, webSocketUrl = normalizedEndpoint, proxyId = proxyId)
         serverStore.updateServer(profile, normalizedToken)
@@ -250,7 +253,7 @@ class CodexRepository(
     ): ProxyProfile {
         val settings = serverStore.settings.first()
         val normalizedName = validateProxyName(name)
-        require(settings.proxies.none { it.name.equals(normalizedName, ignoreCase = true) }) { "代理名称已存在" }
+        require(settings.proxies.none { it.name.equals(normalizedName, ignoreCase = true) }) { appText(R.string.label_proxy_name_already_exists) }
         val normalizedConfiguration = validateProxyConfiguration(configuration)
         val normalizedCredential = validateProxyCredential(normalizedConfiguration, credential, false)
         val profile = ProxyProfile(
@@ -273,11 +276,11 @@ class CodexRepository(
         clearCredential: Boolean = false,
     ): ProxyProfile {
         val settings = serverStore.settings.first()
-        val current = settings.proxies.singleOrNull { it.id == proxyId } ?: error("代理不存在")
+        val current = settings.proxies.singleOrNull { it.id == proxyId } ?: error(appText(R.string.label_proxy_not_found))
         val normalizedName = validateProxyName(name)
         require(settings.proxies.none {
             it.id != proxyId && it.name.equals(normalizedName, ignoreCase = true)
-        }) { "代理名称已存在" }
+        }) { appText(R.string.label_proxy_name_already_exists) }
         val normalizedConfiguration = validateProxyConfiguration(configuration)
         val normalizedCredential = validateProxyCredential(
             configuration = normalizedConfiguration,
@@ -318,8 +321,8 @@ class CodexRepository(
 
     suspend fun testProxy(proxyId: String, serverId: String): ProxyTestResult {
         val settings = serverStore.settings.first()
-        val server = settings.servers.singleOrNull { it.id == serverId } ?: error("服务器不存在")
-        require(settings.proxies.any { it.id == proxyId }) { "代理不存在" }
+        val server = settings.servers.singleOrNull { it.id == serverId } ?: error(appText(R.string.label_server_not_found_alt))
+        require(settings.proxies.any { it.id == proxyId }) { appText(R.string.label_proxy_not_found) }
         val connection = clientFactory.create(
             endpoint = server.webSocketUrl,
             token = serverStore.readToken(serverId),
@@ -351,9 +354,9 @@ class CodexRepository(
     }
 
     suspend fun confirmSshHostKey(proxyId: String, observed: SshHostKeyRecord) {
-        val proxy = serverStore.settings.first().proxies.singleOrNull { it.id == proxyId } ?: error("代理不存在")
-        val configuration = proxy.configuration as? ProxyConfiguration.Ssh ?: error("当前代理不是 SSH 代理")
-        require(observed.host == configuration.host && observed.port == configuration.port) { "SSH 主机密钥与代理地址不匹配" }
+        val proxy = serverStore.settings.first().proxies.singleOrNull { it.id == proxyId } ?: error(appText(R.string.label_proxy_not_found))
+        val configuration = proxy.configuration as? ProxyConfiguration.Ssh ?: error(appText(R.string.label_not_an_ssh_proxy))
+        require(observed.host == configuration.host && observed.port == configuration.port) { appText(R.string.label_ssh_host_key_does_not_match_proxy_address) }
         serverStore.confirmSshHostKey(
             proxyId,
             observed.copy(confirmedAtMillis = System.currentTimeMillis()),
@@ -403,7 +406,7 @@ class CodexRepository(
         options: ThreadOptions = ThreadOptions(),
     ): String {
         val normalizedCwd = cwd.trim()
-        require(normalizedCwd.isNotEmpty()) { "请输入服务端项目路径" }
+        require(normalizedCwd.isNotEmpty()) { appText(R.string.label_enter_a_project_path_on_the_server) }
         val snapshot = ProtocolMapper.threadMetadata(api(serverId).startThread(normalizedCwd, options))
         val profile = awaitServer(serverId)
         val state = snapshot.toConversationState(profile)
@@ -428,7 +431,7 @@ class CodexRepository(
                     )
                     result += page.requiredArray("data").map { ProtocolMapper.threadSummary(it.jsonObject) }
                     cursor = page.optionalString("nextCursor")
-                    check(cursor == null || cursors.add(cursor)) { "子 Agent 列表返回了重复的游标" }
+                    check(cursor == null || cursors.add(cursor)) { appText(R.string.label_repeated_subagent_cursor) }
                 } while (cursor != null)
                 return result
             }
@@ -478,7 +481,7 @@ class CodexRepository(
                             serverId = profile.id,
                             serverName = profile.name,
                             threadId = threadId,
-                            title = "正在加载会话",
+                            title = appText(R.string.label_loading_conversation),
                             cwd = "",
                         ),
                     )
@@ -519,7 +522,7 @@ class CodexRepository(
                 val api = api(serverId)
                 val page = ProtocolMapper.threadTurnPage(api.listThreadTurns(threadId, cursor))
                 if (page.nextCursor != null && page.nextCursor == cursor) {
-                    throw ProtocolException("thread/turns/list 返回了未推进的游标")
+                    throw ProtocolException(appText(R.string.label_thread_turns_list_cursor_did_not_advance))
                 }
                 val olderPageTurns = page.data.asReversed()
                 var inserted = false
@@ -553,7 +556,7 @@ class CodexRepository(
                         current.copy(
                             history = current.history.copy(
                                 isLoadingOlderTurns = false,
-                                olderTurnsError = error.toUserFacingError("无法加载更早内容"),
+                                olderTurnsError = error.toUserFacingError(appText(R.string.label_could_not_load_earlier_messages)),
                             ),
                         )
                     }
@@ -569,16 +572,17 @@ class CodexRepository(
         input: List<UserInputPart>,
         options: TurnOptions = TurnOptions(),
     ) {
-        require(input.isNotEmpty()) { "消息内容不能为空" }
+        require(input.isNotEmpty()) { appText(R.string.label_enter_a_message) }
         val text = input.filterIsInstance<UserInputPart.Text>().joinToString("\n") { it.text }.trim()
-        require(text.isNotEmpty() || input.any { it !is UserInputPart.Text }) { "消息内容不能为空" }
+        require(text.isNotEmpty() || input.any { it !is UserInputPart.Text }) { appText(R.string.label_enter_a_message) }
         val state = requireConversation(serverId, threadId)
         val activeTurnId = state.value.activeTurnId
         val clientId = UUID.randomUUID().toString()
         val messageTitle = input.conversationTitle()
         state.updateState { current ->
             current.copy(
-                title = if (current.title == "新会话") messageTitle.take(72) else current.title,
+                title = if (current.hasPlaceholderTitle) messageTitle.take(72) else current.title,
+                hasPlaceholderTitle = false,
                 isRunning = true,
                 errorMessage = null,
             )
@@ -603,7 +607,7 @@ class CodexRepository(
             state.updateState { current ->
                 current.copy(
                     isRunning = false,
-                    errorMessage = error.toUserFacingError("发送消息失败"),
+                    errorMessage = error.toUserFacingError(appText(R.string.label_could_not_send_message)),
                 )
             }
             setThreadAttention(serverId, threadId, ThreadAttention.FAILED)
@@ -612,9 +616,9 @@ class CodexRepository(
     }
 
     suspend fun queueInput(serverId: String, threadId: String, input: List<UserInputPart>) {
-        require(input.isNotEmpty()) { "消息内容不能为空" }
+        require(input.isNotEmpty()) { appText(R.string.label_enter_a_message) }
         val conversation = requireConversation(serverId, threadId).value
-        check(!conversation.isViewOnly) { "此会话当前仅可查看" }
+        check(!conversation.isViewOnly) { appText(R.string.label_read_only_conversation) }
         try {
             api(serverId).queueInput(threadId, UUID.randomUUID().toString(), input)
         } finally {
@@ -624,7 +628,7 @@ class CodexRepository(
 
     suspend fun deleteQueuedInput(serverId: String, threadId: String, entryId: String): Boolean {
         val state = requireConversation(serverId, threadId)
-        check(!state.value.isViewOnly) { "此会话当前仅可查看" }
+        check(!state.value.isViewOnly) { appText(R.string.label_read_only_conversation) }
         try {
             val deleted = api(serverId).deleteQueuedInput(threadId, entryId)
             if (deleted) state.updateState { current ->
@@ -645,9 +649,9 @@ class CodexRepository(
 
     suspend fun runShellCommand(serverId: String, threadId: String, command: String) {
         val normalized = command.trim()
-        require(normalized.isNotEmpty()) { "Shell 命令不能为空" }
+        require(normalized.isNotEmpty()) { appText(R.string.label_enter_a_shell_command) }
         val state = requireConversation(serverId, threadId)
-        require(!state.value.isRunning) { "当前任务结束后才能执行 Shell 命令" }
+        require(!state.value.isRunning) { appText(R.string.label_wait_for_the_task_to_finish_before_running_a) }
         state.updateState { current -> current.copy(isRunning = true, errorMessage = null) }
         setThreadAttention(serverId, threadId, ThreadAttention.RUNNING)
         try {
@@ -657,7 +661,7 @@ class CodexRepository(
                 if (current.activeTurnId == null) {
                     current.copy(
                         isRunning = false,
-                        errorMessage = error.toUserFacingError("执行 Shell 命令失败"),
+                        errorMessage = error.toUserFacingError(appText(R.string.label_shell_command_failed)),
                     )
                 } else {
                     current
@@ -669,9 +673,9 @@ class CodexRepository(
     }
 
     suspend fun terminateBackgroundTerminal(serverId: String, threadId: String, processId: String) {
-        require(processId.isNotBlank()) { "后台命令进程 ID 不能为空" }
+        require(processId.isNotBlank()) { appText(R.string.label_background_process_id_required) }
         check(api(serverId).terminateBackgroundTerminal(threadId, processId)) {
-            "命令已经结束或无法终止"
+            appText(R.string.label_command_ended_or_could_not_be_terminated)
         }
         val key = ConversationKey(serverId, threadId)
         applyBackgroundTerminalChange(key, BackgroundTerminalChange.Remove(processId = processId))
@@ -694,7 +698,7 @@ class CodexRepository(
 
     suspend fun renameConversation(serverId: String, threadId: String, name: String) {
         val normalized = name.trim()
-        require(normalized.isNotEmpty()) { "会话名称不能为空" }
+        require(normalized.isNotEmpty()) { appText(R.string.label_enter_a_conversation_name) }
         api(serverId).request(
             StableRpcMethod.THREAD_NAME_SET,
             buildJsonObject {
@@ -702,7 +706,7 @@ class CodexRepository(
                 put("name", normalized)
             },
         )
-        conversations[ConversationKey(serverId, threadId)]?.updateState { it.copy(title = normalized) }
+        conversations[ConversationKey(serverId, threadId)]?.updateState { it.copy(title = normalized, hasPlaceholderTitle = false) }
         bumpThreadRevision(serverId)
     }
 
@@ -790,7 +794,7 @@ class CodexRepository(
         status: ThreadGoalStatus = ThreadGoalStatus.ACTIVE,
         tokenBudget: Long? = null,
     ): ThreadGoal {
-        require(objective.isNotBlank()) { "目标不能为空" }
+        require(objective.isNotBlank()) { appText(R.string.label_enter_a_goal) }
         val targetApi = api(serverId)
         val key = ConversationKey(serverId, threadId)
         val revisions = goalRevisions.computeIfAbsent(key) { AtomicLong() }
@@ -805,7 +809,7 @@ class CodexRepository(
             },
         ).jsonObject
         return ProtocolMapper.threadGoal(response.requiredObject("goal")).also { goal ->
-            applyGoalResponse(key, revisions, revision, goal)
+            applyGoalResponse(key, revisions, revision, goal, announce = true)
         }
     }
 
@@ -818,14 +822,18 @@ class CodexRepository(
             StableRpcMethod.THREAD_GOAL_CLEAR,
             buildJsonObject { put("threadId", threadId) },
         )
-        applyGoalResponse(key, revisions, revision, null)
+        applyGoalResponse(key, revisions, revision, null, announce = true)
     }
 
-    private fun applyGoalResponse(key: ConversationKey, revisions: AtomicLong, revision: Long, goal: ThreadGoal?) {
+    private fun applyGoalResponse(
+        key: ConversationKey,
+        revisions: AtomicLong,
+        revision: Long,
+        goal: ThreadGoal?,
+        announce: Boolean = false,
+    ) {
         conversations[key]?.updateState { current ->
-            if (revisions.get() != revision) current else current.copy(
-                goal = goal,
-                goalLoaded = true,
+            if (revisions.get() != revision) current else current.withGoal(goal, announce).copy(
                 runtimeStatus = current.runtimeStatus.reduce(RuntimeStatusEvent.GoalSynced),
             )
         }
@@ -989,13 +997,16 @@ class CodexRepository(
         requestKey,
         buildJsonObject {
             require(!sessionScope || !strictAutoReview) {
-                "严格自动审查只支持当前回合"
+                appText(R.string.label_strict_automatic_review_applies_to_this_turn_only)
             }
             put("permissions", permissions)
             put("scope", if (sessionScope) "session" else "turn")
             if (strictAutoReview) put("strictAutoReview", true)
         },
     )
+
+    suspend fun taskDefaults(serverId: String, cwd: String) =
+        StableFeatureApi(api(serverId)).taskDefaults(cwd)
 
     suspend fun models(serverId: String): List<ModelOption> = StableFeatureApi(api(serverId)).models()
 
@@ -1057,7 +1068,7 @@ class CodexRepository(
             connection.connect()
             val api = AppServerApi(connection)
             restoreConversations(serverId, server, api, connection)
-            check(connection.status.value is ConnectionStatus.Connected) { "服务器连接已中断" }
+            check(connection.status.value is ConnectionStatus.Connected) { appText(R.string.label_server_disconnected_alt) }
             return ManagedConnection(connection)
         } catch (error: CancellationException) {
             connection.abort()
@@ -1072,7 +1083,7 @@ class CodexRepository(
     private suspend fun resolveProxy(proxyId: String?): ResolvedProxyConnection? {
         if (proxyId == null) return null
         val profile = serverStore.settings.first().proxies.singleOrNull { it.id == proxyId }
-            ?: error("服务器引用的代理不存在")
+            ?: error(appText(R.string.label_server_proxy_not_found))
         return ResolvedProxyConnection(profile, serverStore.readProxyCredential(proxyId))
     }
 
@@ -1151,7 +1162,7 @@ class CodexRepository(
                         it.copy(
                             activeItemKeys = emptySet(),
                             isRunning = false,
-                            errorMessage = error.toUserFacingError("恢复会话失败"),
+                            errorMessage = error.toUserFacingError(appText(R.string.label_could_not_restore_conversation)),
                         )
                     }
                 }
@@ -1190,7 +1201,7 @@ class CodexRepository(
                     val threadId = event.paramsOrNull()?.optionalString("threadId")
                     if (threadId != null) {
                         conversations[ConversationKey(serverId, threadId)]?.updateState {
-                            it.copy(errorMessage = error.toUserFacingError("处理服务器事件失败"))
+                            it.copy(errorMessage = error.toUserFacingError(appText(R.string.label_server_event_failed)))
                         }
                     }
                 } finally {
@@ -1225,13 +1236,13 @@ class CodexRepository(
         request: ServerEvent.Request,
     ) {
         if (request.method !in SUPPORTED_SERVER_REQUESTS) {
-            connection.respondError(request.id, METHOD_NOT_FOUND, "客户端不支持服务端请求：${request.method}")
+            connection.respondError(request.id, METHOD_NOT_FOUND, appText(R.string.format_unsupported_request, request.method))
             return
         }
         val threadId = request.params.requiredString("threadId")
         val conversation = conversations[ConversationKey(serverId, threadId)]
         if (conversation == null) {
-            connection.respondError(request.id, INVALID_REQUEST, "会话尚未在客户端打开")
+            connection.respondError(request.id, INVALID_REQUEST, appText(R.string.label_open_this_conversation_first))
             return
         }
         val requestKey = requestKey(serverId, request.id)
@@ -1285,7 +1296,7 @@ class CodexRepository(
                         serverId = serverId,
                         threadId = threadId,
                         title = conversation.title,
-                        message = "Codex 有新的问题，可以打开会话回复",
+                        message = appText(R.string.label_codex_has_a_question_open_the_conversation_to_reply),
                         attention = ThreadAttention.NEEDS_INPUT,
                     ),
                 )
@@ -1389,9 +1400,9 @@ class CodexRepository(
                             title = state.value.title,
                             message = when {
                                 event.error != null -> event.error.summary
-                                shellItem == null -> "任务已完成，可以查看结果"
-                                shellFailed -> "Shell 命令执行失败，可以查看输出"
-                                else -> "Shell 命令已完成，可以查看输出"
+                                shellItem == null -> appText(R.string.label_task_complete_view_results)
+                                shellFailed -> appText(R.string.label_shell_command_failed_view_output)
+                                else -> appText(R.string.label_shell_command_complete_view_output)
                             },
                             attention = completionAttention,
                         ),
@@ -1426,7 +1437,7 @@ class CodexRepository(
                         val current = state.value
                         Log.w(
                             LOG_TAG,
-                            "暂存缺少基础条目的流式事件：method=${event.method}, " +
+                            appText(R.string.format_buffered_stream_event_method, event.method) +
                                 "turnId=${event.turnId}, itemId=${event.itemId}, " +
                                 "activeTurnId=${current.activeTurnId}, itemCount=${current.items.size}",
                         )
@@ -1473,7 +1484,7 @@ class CodexRepository(
     }
 
     private fun requireConversation(serverId: String, threadId: String): MutableStateFlow<ConversationState> =
-        conversations[ConversationKey(serverId, threadId)] ?: error("会话尚未打开")
+        conversations[ConversationKey(serverId, threadId)] ?: error(appText(R.string.label_conversation_not_open))
 
     suspend fun loadConversationTurnDetails(serverId: String, threadId: String, turnId: String) {
         requireConversation(serverId, threadId).loadTurnDetails(turnId) {
@@ -1530,7 +1541,7 @@ class CodexRepository(
         } catch (error: Throwable) {
             cancelBackgroundTerminalRefresh(key, backgroundRefresh)
             completeConversationRefresh(key, state, buffer) { current ->
-                current.copy(errorMessage = error.toUserFacingError("刷新会话失败"))
+                current.copy(errorMessage = error.toUserFacingError(appText(R.string.label_could_not_refresh_conversation)))
             }
             if (failOnError) throw error
         }
@@ -1550,7 +1561,7 @@ class CodexRepository(
             )
             items += page.data
             if (page.nextCursor != null && page.nextCursor == cursor) {
-                throw ProtocolException("thread/items/list 返回了未推进的游标")
+                throw ProtocolException(appText(R.string.label_thread_items_list_cursor_did_not_advance))
             }
             cursor = page.nextCursor
         } while (cursor != null)
@@ -1577,7 +1588,7 @@ class CodexRepository(
                         val page = RuntimeStatusMapper.queuePage(api.listQueuedInputs(key.threadId, cursor))
                         entries += page.data
                         cursor = page.nextCursor
-                        check(cursor == null || cursors.add(cursor)) { "输入队列返回了重复的游标" }
+                        check(cursor == null || cursors.add(cursor)) { appText(R.string.label_repeated_input_queue_cursor) }
                     } while (cursor != null)
                     entries
                 }
@@ -1590,7 +1601,7 @@ class CodexRepository(
                         onFailure = {
                             (current.runtimeStatus.queue ?: RuntimeInputQueue()).copy(
                                 loading = false,
-                                error = it.toUserFacingError("无法同步待处理输入"),
+                                error = it.toUserFacingError(appText(R.string.label_could_not_sync_pending_input)),
                                 stale = true,
                             )
                         },
@@ -1620,7 +1631,7 @@ class CodexRepository(
             )
             terminals += page.data
             if (page.nextCursor != null && page.nextCursor == cursor) {
-                throw ProtocolException("thread/backgroundTerminals/list 返回了未推进的游标")
+                throw ProtocolException(appText(R.string.label_thread_backgroundterminals_list_cursor_did_not_advance))
             }
             cursor = page.nextCursor
         } while (cursor != null)
@@ -1663,7 +1674,7 @@ class CodexRepository(
                     onFailure = { error ->
                         current.copy(
                             backgroundTerminalsLoaded = true,
-                            backgroundTerminalsError = error.toUserFacingError("无法同步运行中的命令"),
+                            backgroundTerminalsError = error.toUserFacingError(appText(R.string.label_cannot_sync_running_commands)),
                         )
                     },
                 )
@@ -1694,7 +1705,7 @@ class CodexRepository(
     private fun beginConversationEventBuffer(key: ConversationKey): ConversationEventBuffer {
         val buffer = ConversationEventBuffer()
         check(conversationEventBuffers.putIfAbsent(key, buffer) == null) {
-            "会话正在恢复：${key.threadId}"
+            appText(R.string.format_restoring_conversation, key.threadId)
         }
         return buffer
     }
@@ -1732,7 +1743,7 @@ class CodexRepository(
             serverSettings
                 .map { settings -> settings.servers.singleOrNull { it.id == serverId } }
                 .first { it != null }
-        } ?: error("服务器不存在")
+        } ?: error(appText(R.string.label_server_not_found_alt))
 
     private fun com.hebo.codex.data.remote.ThreadSnapshot.toConversationState(
         profile: ServerProfile,
@@ -1742,6 +1753,7 @@ class CodexRepository(
             serverName = profile.name,
             threadId = summary.id,
             title = summary.title,
+            hasPlaceholderTitle = summary.hasPlaceholderTitle,
             cwd = summary.cwd,
             parentThreadId = summary.parentThreadId,
             agentNickname = summary.agentNickname,
@@ -1783,7 +1795,7 @@ class CodexRepository(
     ) {
         pendingItemUpdates.remove(route)?.forEach { update ->
             check(state.updateItem(route.turnId, route.itemId, update.markActive, update.update::apply)) {
-                "无法重放流式事件：${update.method} ${route.turnId}/${route.itemId}"
+                appText(R.string.format_cannot_replay_stream_event, update.method, route.turnId, route.itemId)
             }
         }
     }
@@ -1825,9 +1837,9 @@ class CodexRepository(
         key: String,
         result: JsonObject,
     ) {
-        val route = pendingRequestRoutes[key] ?: error("服务端请求已失效")
-        check(route.threadId == threadId) { "服务端请求不属于当前会话" }
-        val connection = connections.current(serverId)?.connection ?: error("服务器未连接")
+        val route = pendingRequestRoutes[key] ?: error(appText(R.string.label_request_expired))
+        check(route.threadId == threadId) { appText(R.string.label_request_belongs_to_another_conversation) }
+        val connection = connections.current(serverId)?.connection ?: error(appText(R.string.label_server_not_connected))
         connection.respond(route.id, result)
         pendingRequestRoutes.remove(key)
         val conversation = conversations[ConversationKey(serverId, threadId)] ?: return
@@ -1851,13 +1863,13 @@ class CodexRepository(
             ?: firstNotNullOfOrNull { input ->
                 when (input) {
                     is UserInputPart.Text -> null
-                    is UserInputPart.Image, is UserInputPart.UploadedImage, is UserInputPart.LocalImage -> "图片"
-                    is UserInputPart.Audio, is UserInputPart.LocalAudio -> "音频"
-                    is UserInputPart.Skill -> "使用 Skill：${input.name}"
-                    is UserInputPart.Mention -> "提及：${input.name}"
+                    is UserInputPart.Image, is UserInputPart.UploadedImage, is UserInputPart.LocalImage -> appText(R.string.label_image)
+                    is UserInputPart.Audio, is UserInputPart.LocalAudio -> appText(R.string.label_audio)
+                    is UserInputPart.Skill -> appText(R.string.format_use_skill, input.name)
+                    is UserInputPart.Mention -> appText(R.string.format_mention, input.name)
                 }
             }
-            ?: "新消息"
+            ?: appText(R.string.label_new_message)
 
     private fun requestKey(serverId: String, id: JsonPrimitive): String = "$serverId:${id}"
 
@@ -1903,14 +1915,14 @@ class CodexRepository(
 
     private fun PendingServerRequest.notificationMessage(): String = when (this) {
         is PendingServerRequest.Approval -> if (type == ApprovalType.COMMAND_EXECUTION) {
-            "命令等待确认"
+            appText(R.string.label_confirm_command)
         } else {
-            "文件修改等待确认"
+            appText(R.string.label_confirm_file_changes)
         }
 
-        is PendingServerRequest.Questions -> "Codex 需要你的回答"
-        is PendingServerRequest.McpElicitation -> "$serverName 请求确认"
-        is PendingServerRequest.Permissions -> "权限请求等待处理"
+        is PendingServerRequest.Questions -> appText(R.string.label_codex_needs_your_input)
+        is PendingServerRequest.McpElicitation -> appText(R.string.format_requests_confirmation, serverName)
+        is PendingServerRequest.Permissions -> appText(R.string.label_permission_request_pending)
     }
 
     private data class ConversationKey(val serverId: String, val threadId: String)
@@ -1970,19 +1982,19 @@ private fun validateProxyCredential(
     if (!acceptsCredential) return null
     val value = credential?.takeIf(String::isNotEmpty)
     require(!configuration.requiresCredential() || value != null || existingCredentialCanBeReused) {
-        "当前认证方式需要凭据"
+        appText(R.string.label_credentials_required)
     }
     value?.let {
-        require(!it.contains('\r') && !it.contains('\n')) { "代理凭据不能换行" }
+        require(!it.contains('\r') && !it.contains('\n')) { appText(R.string.label_no_line_breaks_allowed_in_proxy_credentials) }
         when (configuration) {
             is ProxyConfiguration.HttpConnect -> {
                 if (configuration.authentication == HttpProxyAuthentication.BEARER) {
-                    require(it.all { character -> character.code in 0x21..0x7e }) { "代理令牌包含无效字符" }
+                    require(it.all { character -> character.code in 0x21..0x7e }) { appText(R.string.label_invalid_characters_in_proxy_token) }
                 }
-                require(it.toByteArray().size <= 8 * 1024) { "代理凭据过长" }
+                require(it.toByteArray().size <= 8 * 1024) { appText(R.string.label_proxy_credentials_too_long) }
             }
-            is ProxyConfiguration.Socks5 -> require(it.toByteArray().size <= 255) { "SOCKS5 密码过长" }
-            is ProxyConfiguration.Ssh -> require(it.toByteArray().size <= 8 * 1024) { "SSH 凭据过长" }
+            is ProxyConfiguration.Socks5 -> require(it.toByteArray().size <= 255) { appText(R.string.label_socks5_password_too_long) }
+            is ProxyConfiguration.Ssh -> require(it.toByteArray().size <= 8 * 1024) { appText(R.string.label_ssh_credentials_too_long) }
         }
     }
     return value

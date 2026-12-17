@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.ratelimits
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,7 +123,7 @@ fun RateLimitIndicator(
     val featured = windows.featured
     val featuredRemaining = featured.window.remainingPercent()
     val featuredColor = rateLimitWindowColor(featured)
-    val description = "${featured.label}，剩余 ${formatPercent(featuredRemaining)}"
+    val description = appText(R.string.format_remaining, featured.label, formatPercent(featuredRemaining))
 
     Box {
         IconButton(
@@ -147,8 +151,8 @@ fun RateLimitIndicator(
         resetTarget?.let { target ->
             AlertDialog(
                 onDismissRequest = { resetTarget = null },
-                title = { Text("使用限额重置") },
-                text = { Text("确认使用“${target.title}”重置当前 Codex 限额？") },
+                title = { Text(stringResource(R.string.label_reset_usage_limit)) },
+                text = { Text(stringResource(R.string.format_use_to_reset_your_codex_limit, target.title)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -156,12 +160,12 @@ fun RateLimitIndicator(
                             onConsumeResetCredit(target.creditId)
                         },
                     ) {
-                        Text("确认使用")
+                        Text(stringResource(R.string.label_confirm_alt))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { resetTarget = null }) {
-                        Text("取消")
+                        Text(stringResource(R.string.label_cancel))
                     }
                 },
             )
@@ -297,7 +301,7 @@ private fun RateLimitDetailsPopup(
             }
             state.errorMessage?.let { error ->
                 Text(
-                    text = "额度刷新失败：${error.summary}",
+                    text = appText(R.string.format_could_not_refresh_usage, error.summary),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -310,9 +314,9 @@ private fun RateLimitDetailsPopup(
                 ) {
                     Text(
                         text = if (isStale) {
-                            "数据可能已过期 · 更新于 ${relativeTime(updatedAt, Instant.ofEpochSecond(nowEpochSeconds))}"
+                            appText(R.string.format_possibly_outdated_updated, relativeTime(updatedAt, Instant.ofEpochSecond(nowEpochSeconds)))
                         } else {
-                            "更新于 ${relativeTime(updatedAt, Instant.ofEpochSecond(nowEpochSeconds))}"
+                            appText(R.string.format_updated, relativeTime(updatedAt, Instant.ofEpochSecond(nowEpochSeconds)))
                         },
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
@@ -323,7 +327,7 @@ private fun RateLimitDetailsPopup(
                         if (state.isRefreshing) {
                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.Rounded.Refresh, contentDescription = "刷新额度与 Token 用量")
+                            Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.label_refresh_limits_and_token_usage))
                         }
                     }
                 }
@@ -345,7 +349,7 @@ private fun RateLimitWindowDetails(
             Box(Modifier.size(8.dp).background(color, CircleShape))
             Text(label, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.weight(1f))
-            Text("${formatPercent(remaining)} 剩余", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.format_left, formatPercent(remaining)), style = MaterialTheme.typography.labelLarge)
         }
         RemainingLinearProgressIndicator(
             remainingRatio = (remaining / 100.0).toFloat(),
@@ -356,7 +360,7 @@ private fun RateLimitWindowDetails(
         Text(
             text = window.resetsAt?.let { resetAt ->
                 "${resetCountdownLabel(resetAt, nowEpochSeconds)} · ${formatDateTime(resetAt)}"
-            } ?: "暂未提供重置时间",
+            } ?: appText(R.string.label_no_reset_time_provided),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -372,26 +376,26 @@ private fun TokenUsageDetails(state: RateLimitsUiState) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Token 历史消耗", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_token_usage_history), style = MaterialTheme.typography.labelLarge)
             Text(
-                "最近 $DAILY_TOKEN_USAGE_DAY_COUNT 天",
+                appText(R.string.format_last_days, DAILY_TOKEN_USAGE_DAY_COUNT),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         when {
             buckets == null && state.isRefreshing -> Text(
-                "正在加载每日用量",
+                appText(R.string.label_loading_daily_usage),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             buckets == null -> Text(
-                "服务端暂未提供每日用量明细",
+                appText(R.string.label_no_daily_details_provided),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             buckets.isEmpty() -> Text(
-                "暂无每日用量记录",
+                appText(R.string.label_no_daily_usage_recorded),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -399,7 +403,7 @@ private fun TokenUsageDetails(state: RateLimitsUiState) {
         }
         state.usageErrorMessage?.let { error ->
             Text(
-                text = "Token 用量刷新失败：${error.summary}",
+                text = appText(R.string.format_cannot_refresh_tokens, error.summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -423,15 +427,15 @@ private fun RateLimitResetDetails(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("限额重置", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_limit_resets), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Text(
-                "可用 ${formatCount(resetCredits.availableCount)} 次",
+                appText(R.string.format_available, formatCount(resetCredits.availableCount)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Icon(
                 if (detailsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                contentDescription = if (detailsExpanded) "收起限额重置明细" else "展开限额重置明细",
+                contentDescription = if (detailsExpanded) appText(R.string.label_hide_reset_details_alt) else appText(R.string.label_show_reset_details_alt),
             )
         }
 
@@ -440,7 +444,7 @@ private fun RateLimitResetDetails(
             when {
                 credits == null -> {
                     Text(
-                        "服务端仅提供可用次数，将自动选择可用额度",
+                        appText(R.string.label_only_the_count_is_available_the_server_selects_a),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -449,14 +453,14 @@ private fun RateLimitResetDetails(
                             enabled = !state.isResetting,
                             isResetting = state.isResetting,
                             onClick = {
-                                onRequestReset(RateLimitResetTarget(null, "一次可用额度"))
+                                onRequestReset(RateLimitResetTarget(null, appText(R.string.label_one_available_reset)))
                             },
                         )
                     }
                 }
 
                 credits.isEmpty() -> Text(
-                    "暂无可用的限额重置",
+                    appText(R.string.label_no_resets_available_alt),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -481,7 +485,7 @@ private fun RateLimitResetDetails(
         }
         state.resetErrorMessage?.let { error ->
             Text(
-                "限额重置失败：${error.summary}",
+                appText(R.string.format_reset_failed, error.summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -495,7 +499,7 @@ private fun RateLimitResetCreditDetails(
     isResetting: Boolean,
     onRequestReset: (RateLimitResetTarget) -> Unit,
 ) {
-    val title = credit.title ?: "限额重置额度"
+    val title = credit.title ?: appText(R.string.label_available_resets)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -517,7 +521,7 @@ private fun RateLimitResetCreditDetails(
             )
         }
         Text(
-            credit.expiresAt?.let { "有效期至 ${formatDateTime(it)}" } ?: "长期有效",
+            credit.expiresAt?.let { appText(R.string.format_expires, formatDateTime(it)) } ?: appText(R.string.label_no_expiry),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -547,15 +551,15 @@ private fun ResetCreditButton(
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(8.dp))
         }
-        Text(if (isResetting) "正在重置" else "立即使用")
+        Text(if (isResetting) appText(R.string.label_resetting) else appText(R.string.label_use_now))
     }
 }
 
 private fun RateLimitResetCreditStatus.resetStatusLabel(): String = when (this) {
-    RateLimitResetCreditStatus.AVAILABLE -> "可用"
-    RateLimitResetCreditStatus.REDEEMING -> "使用中"
-    RateLimitResetCreditStatus.REDEEMED -> "已使用"
-    RateLimitResetCreditStatus.UNKNOWN -> "未知状态"
+    RateLimitResetCreditStatus.AVAILABLE -> appText(R.string.label_available)
+    RateLimitResetCreditStatus.REDEEMING -> appText(R.string.label_in_use)
+    RateLimitResetCreditStatus.REDEEMED -> appText(R.string.label_used)
+    RateLimitResetCreditStatus.UNKNOWN -> appText(R.string.label_unknown_status_alt)
 }
 
 internal fun rateLimitEmphasis(remainingPercent: Double): RateLimitEmphasis = when {
@@ -575,8 +579,8 @@ private fun rateLimitWindowColor(window: PresentedRateLimitWindow): Color =
 internal fun AccountRateLimits.codexWindows(): CodexRateLimitWindows? {
     val limit = limits.singleOrNull { it.id == "codex" } ?: return null
     val windows = listOfNotNull(
-        limit.primary?.toPresentedRateLimitWindow(fallbackLabel = "主限额"),
-        limit.secondary?.toPresentedRateLimitWindow(fallbackLabel = "次限额"),
+        limit.primary?.toPresentedRateLimitWindow(fallbackLabel = appText(R.string.label_primary_limit_alt)),
+        limit.secondary?.toPresentedRateLimitWindow(fallbackLabel = appText(R.string.label_secondary_limit)),
     ).sortedBy { it.window.windowDurationMinutes ?: Long.MAX_VALUE }
     return CodexRateLimitWindows(
         limit = limit,
@@ -600,33 +604,33 @@ private fun RateLimitWindow.toPresentedRateLimitWindow(
     return PresentedRateLimitWindow(
         window = this,
         label = when {
-            hasDuration(FiveHourWindowMinutes) -> "5 小时"
-            isWeekly -> "周限额"
-            hasDuration(MonthlyWindowMinutes) -> "月限额"
+            hasDuration(FiveHourWindowMinutes) -> appText(R.string.label_5_hours)
+            isWeekly -> appText(R.string.label_weekly_limit)
+            hasDuration(MonthlyWindowMinutes) -> appText(R.string.label_monthly_limit_alt)
             else -> windowDurationMinutes?.toRateLimitLabel() ?: fallbackLabel
         },
-        indicatorLabel = if (isWeekly) "周" else null,
+        indicatorLabel = if (isWeekly) appText(R.string.label_week) else null,
     )
 }
 
 private fun Long.toRateLimitLabel(): String = when {
-    this % (24L * 60L) == 0L -> "${this / (24L * 60L)} 天限额"
-    this % 60L == 0L -> "${this / 60L} 小时限额"
-    else -> "$this 分钟限额"
+    this % (24L * 60L) == 0L -> appText(R.string.format_day_limit, this / (24L * 60L))
+    this % 60L == 0L -> appText(R.string.format_hour_limit, this / 60L)
+    else -> appText(R.string.format_minute_limit, this)
 }
 
 internal fun resetCountdownLabel(resetAt: Long, nowEpochSeconds: Long): String {
     val remainingSeconds = resetAt - nowEpochSeconds
-    if (remainingSeconds <= 0L) return "等待额度更新"
-    if (remainingSeconds < 60L) return "不到 1 分钟后重置"
+    if (remainingSeconds <= 0L) return appText(R.string.label_waiting_for_usage_update)
+    if (remainingSeconds < 60L) return appText(R.string.label_resets_in_under_a_minute)
 
     val totalMinutes = (remainingSeconds + 59L) / 60L
     val days = totalMinutes / (24L * 60L)
     val hours = totalMinutes % (24L * 60L) / 60L
     val minutes = totalMinutes % 60L
     return when {
-        days > 0L -> if (hours > 0L) "$days 天 $hours 小时后重置" else "$days 天后重置"
-        hours > 0L -> if (minutes > 0L) "$hours 小时 $minutes 分钟后重置" else "$hours 小时后重置"
-        else -> "$minutes 分钟后重置"
+        days > 0L -> if (hours > 0L) appText(R.string.format_resets_in_d_h, days, hours) else appText(R.string.format_resets_in_d, days)
+        hours > 0L -> if (minutes > 0L) appText(R.string.format_resets_in_h_m, hours, minutes) else appText(R.string.format_resets_in_h, hours)
+        else -> appText(R.string.format_resets_in_min, minutes)
     }
 }

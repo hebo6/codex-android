@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +42,7 @@ internal fun ThreadQueuePanel(
     var expanded by remember(threadId) { mutableStateOf(true) }
     val ready = connected && !queue.loading && !queue.stale && queue.error == null && enabled
     ComposerAccessoryPanel(
-        title = "待发送队列 · ${queue.entries.size} 条",
+        title = appText(R.string.format_queued, queue.entries.size),
         icon = Icons.AutoMirrored.Rounded.List,
         expanded = expanded,
         onExpandedChange = { expanded = it },
@@ -47,20 +51,20 @@ internal fun ThreadQueuePanel(
             Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (!connected || queue.stale) Text("队列状态待同步", style = MaterialTheme.typography.bodySmall)
-            if (queue.loading) Text("正在刷新队列", style = MaterialTheme.typography.bodySmall)
+            if (!connected || queue.stale) Text(stringResource(R.string.label_queue_sync_pending), style = MaterialTheme.typography.bodySmall)
+            if (queue.loading) Text(stringResource(R.string.label_refreshing_queue), style = MaterialTheme.typography.bodySmall)
             queue.error?.let {
                 Text(it.summary, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = onRetry, enabled = connected && !queue.loading) { Text("重试") }
+                TextButton(onClick = onRetry, enabled = connected && !queue.loading) { Text(stringResource(R.string.label_retry)) }
             }
             queue.entries.forEachIndexed { index, entry ->
                 key(entry.id) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         Text("${index + 1}. ${entry.description}", maxLines = 3, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                            TextButton(onClick = { onWithdraw(entry.id, true) }, enabled = ready && canRestoreToComposer) { Text("移回输入框") }
+                            TextButton(onClick = { onWithdraw(entry.id, true) }, enabled = ready && canRestoreToComposer) { Text(stringResource(R.string.label_move_to_composer)) }
                             TextButton(onClick = { onWithdraw(entry.id, false) }, enabled = ready) {
-                                Text(if (operationId == entry.id) "处理中…" else "撤销")
+                                Text(if (operationId == entry.id) appText(R.string.label_working_alt) else appText(R.string.label_undo))
                             }
                         }
                     }

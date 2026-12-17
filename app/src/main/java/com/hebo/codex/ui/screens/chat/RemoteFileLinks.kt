@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -20,7 +23,7 @@ internal sealed interface ChatLinkDestination {
 
 internal fun resolveChatLink(destination: String, cwd: String): ChatLinkDestination {
     val value = destination.trim()
-    if (value.isEmpty()) return ChatLinkDestination.Invalid("链接地址为空")
+    if (value.isEmpty()) return ChatLinkDestination.Invalid(appText(R.string.label_empty_link))
     if (value.startsWith('#')) return ChatLinkDestination.External(value)
     if (value.startsWith("//")) return ChatLinkDestination.External(value)
 
@@ -31,20 +34,20 @@ internal fun resolveChatLink(destination: String, cwd: String): ChatLinkDestinat
         return ChatLinkDestination.External(value)
     }
     if (location.path.startsWith("~/")) {
-        return ChatLinkDestination.Invalid("无法解析远端服务器的用户主目录：$value")
+        return ChatLinkDestination.Invalid(appText(R.string.format_cannot_resolve_home_directory, value))
     }
 
     val decodedPath = if (scheme.equals("file", ignoreCase = true)) {
         fileUriPath(location.path)
-            ?: return ChatLinkDestination.Invalid("无效的文件链接：$value")
+            ?: return ChatLinkDestination.Invalid(appText(R.string.format_invalid_file_link, value))
     } else {
         decodePath(location.path)
-            ?: return ChatLinkDestination.Invalid("文件链接包含无效编码：$value")
+            ?: return ChatLinkDestination.Invalid(appText(R.string.format_invalid_link_encoding, value))
     }
     val absolutePath = when {
         isAbsolutePath(decodedPath) -> normalizeAbsolutePath(decodedPath)
         else -> normalizeAbsolutePath("${cwd.trimEnd('/', '\\')}/$decodedPath")
-    } ?: return ChatLinkDestination.Invalid("无法基于会话目录解析文件链接：$value")
+    } ?: return ChatLinkDestination.Invalid(appText(R.string.format_cannot_resolve_relative_file, value))
 
     return ChatLinkDestination.RemoteFile(
         RemoteFileTarget(

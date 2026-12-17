@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -55,14 +58,14 @@ internal suspend fun decodeRemoteImageThumbnail(
 ): ImageBitmap = withContext(Dispatchers.Default) {
     decodeBitmap(bytes, maxDimension = maxDimension)?.let { return@withContext it.preview }
     val text = decodeRemoteText(bytes)
-    require(text != null && text.looksLikeSvg()) { "内容不是支持的图片格式" }
+    require(text != null && text.looksLikeSvg()) { appText(R.string.label_unsupported_image_format) }
     decodeSvgPreview(text, maxPreviewDimension = maxDimension).preview
 }
 
 internal suspend fun decodeRemoteImagePreview(bytes: ByteArray): RemotePreview = withContext(Dispatchers.Default) {
     decodeBitmap(bytes)?.let { return@withContext it }
     val text = decodeRemoteText(bytes)
-    require(text != null && text.looksLikeSvg()) { "内容不是支持的图片格式" }
+    require(text != null && text.looksLikeSvg()) { appText(R.string.label_unsupported_image_format) }
     decodeSvgPreview(text)
 }
 
@@ -86,7 +89,7 @@ private fun decodeBitmap(bytes: ByteArray, maxDimension: Int? = null): RemotePre
         0,
         bytes.size,
         BitmapFactory.Options().apply { inSampleSize = sampleSize },
-    ) ?: error("无法解码图片")
+    ) ?: error(appText(R.string.label_cannot_decode_image))
     return RemotePreview.Image(
         preview = bitmap.applyExifOrientation(bytes).asImageBitmap(),
         encodedBytes = bytes.takeIf { supportsSubSampling && maxDimension == null },
@@ -146,14 +149,14 @@ private fun ByteArray.isWebp(): Boolean =
         copyOfRange(8, 12).contentEquals(WEBP_SIGNATURE)
 
 private fun decodeSvgPreview(bytes: ByteArray): RemotePreview.Svg {
-    val text = decodeRemoteText(bytes) ?: error("SVG 不是 UTF-8 或带 BOM 的 UTF-16 文本")
+    val text = decodeRemoteText(bytes) ?: error(appText(R.string.label_use_utf_8_or_utf_16_with_a_bom))
     return decodeSvgPreview(text)
 }
 
 private fun decodeSvgPreview(text: String, maxPreviewDimension: Int = MAX_IMAGE_PREVIEW_DIMENSION): RemotePreview.Svg {
-    require(!UNSAFE_XML_DECLARATION.containsMatchIn(text)) { "SVG 包含不允许的 DTD 或实体声明" }
+    require(!UNSAFE_XML_DECLARATION.containsMatchIn(text)) { appText(R.string.label_dtd_and_entity_declarations_are_not_allowed_in_svg) }
     val svg = runCatching { SVG.getFromString(text) }
-        .getOrElse { error -> throw IllegalArgumentException("无法解析 SVG：${error.message}", error) }
+        .getOrElse { error -> throw IllegalArgumentException(appText(R.string.format_cannot_parse_svg, error.message), error) }
     val rendered = renderSvg(svg, maxPreviewDimension)
     return RemotePreview.Svg(
         picture = rendered.picture,

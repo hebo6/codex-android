@@ -2,6 +2,8 @@
 
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.appText
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -351,7 +353,7 @@ fun ChatScreen(
     }
     val openRemotePath: (String) -> Unit = { path ->
         val target = resolveRemotePath(path)
-        if (target == null) showLinkError("无法解析服务端文件路径：$path") else remoteFileTarget = target
+        if (target == null) showLinkError(appText(R.string.format_cannot_resolve_server_path, path)) else remoteFileTarget = target
     }
 
     LifecycleResumeEffect(viewModel) {
@@ -524,7 +526,16 @@ fun ChatScreen(
                     Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("无法打开会话")
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(state.openFailure ?: appText(R.string.label_cannot_open_conversation))
+                        TextButton(onClick = {
+                            viewModel.pauseConversation()
+                            viewModel.resumeConversation()
+                        }) { Text(stringResource(R.string.label_retry)) }
+                    }
                 }
 
                 else -> LazyColumn(
@@ -644,19 +655,19 @@ fun ChatScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    if (conversation.isViewOnly) "子代理由父会话控制" else "子代理会话",
+                                    if (conversation.isViewOnly) appText(R.string.label_controlled_by_the_parent_conversation) else appText(R.string.label_subagent_conversation),
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 TextButton(onClick = { onOpenRelatedConversation(parentThreadId) }) {
-                                    Text("返回父会话")
+                                    Text(stringResource(R.string.label_back_to_parent))
                                 }
                             }
                         }
                         if (conversation.isViewOnly && conversation.parentThreadId == null) {
                             Text(
-                                "此会话当前仅可查看",
+                                appText(R.string.label_read_only_conversation),
                                 modifier = Modifier.padding(16.dp),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -693,6 +704,8 @@ fun ChatScreen(
                                 modelLabel = composerModelLabel(
                                     model = state.draft.options.model,
                                     reasoningEffort = state.draft.options.reasoningEffort,
+                                    sessionModel = conversation.model,
+                                    sessionEffort = conversation.reasoningEffort,
                                     models = models,
                                 ),
                                 resources = state.inputResources,
@@ -703,9 +716,9 @@ fun ChatScreen(
                                 onPreparingAttachmentChange = viewModel::setPreparingAttachment,
                                 sendEnabled = state.connectionStatus is ConnectionStatus.Connected,
                                 placeholder = when {
-                                    state.connectionStatus !is ConnectionStatus.Connected -> "服务器已断开，可继续编辑"
-                                    conversation.isRunning -> "继续对话"
-                                    else -> "向 Codex 发送消息"
+                                    state.connectionStatus !is ConnectionStatus.Connected -> appText(R.string.label_offline_you_can_keep_editing)
+                                    conversation.isRunning -> appText(R.string.label_continue_conversation)
+                                    else -> appText(R.string.label_message_codex)
                                 },
                                 commands = ComposerCommand.entries,
                                 onLoadResources = viewModel::loadInputResources,
@@ -762,7 +775,7 @@ fun ChatScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "回到当前输出")
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.label_jump_to_latest_output))
                 }
             }
         }
@@ -881,7 +894,7 @@ fun ChatScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "待处理 ${requestIndex + 1}/${pendingRequests.size}",
+                        appText(R.string.format_pending, requestIndex + 1, pendingRequests.size),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -889,13 +902,13 @@ fun ChatScreen(
                         onClick = { activeRequestKey = pendingRequests[requestIndex - 1].requestKey },
                         enabled = requestIndex > 0,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "上一项")
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.label_previous))
                     }
                     IconButton(
                         onClick = { activeRequestKey = pendingRequests[requestIndex + 1].requestKey },
                         enabled = requestIndex < pendingRequests.lastIndex,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "下一项")
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.label_next))
                     }
                 }
                 Box(
@@ -939,13 +952,14 @@ fun ChatScreen(
             onLinkError = showLinkError,
             onSaved = { fileName ->
                 remoteFileTarget = null
-                noticeState.showMessage("已保存 $fileName")
+                noticeState.showMessage(appText(R.string.format_saved, fileName))
             },
         )
     }
     if (showTurnOptions) {
         TurnOptionsSheet(
             value = state.draft.options,
+            sessionLabel = composerModelLabel(conversation?.model, conversation?.reasoningEffort, models),
             modelListState = state.modelListState,
             onDismiss = { showTurnOptions = false },
             onRetryModels = { viewModel.loadModels(forceRefresh = true) },
@@ -974,18 +988,18 @@ private fun HistoryPagingControl(
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "正在加载更早内容",
+                    appText(R.string.label_loading_earlier_messages),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             error != null -> TextButton(onClick = onRetry) {
-                Text("${error.summary}，点击重试")
+                Text(stringResource(R.string.format_tap_to_retry, error.summary))
             }
 
             else -> TextButton(onClick = onLoad) {
-                Text("加载更早内容")
+                Text(stringResource(R.string.label_load_earlier_messages))
             }
         }
     }
@@ -1026,7 +1040,7 @@ internal fun ConversationFloatingHeader(
     val headerTitle = conversation?.title ?: newConversationTitle
     val headerSubtitle = conversation?.let {
         if (it.parentThreadId != null) {
-            listOfNotNull("子代理", it.agentNickname, it.agentRole).joinToString(" · ")
+            listOfNotNull(appText(R.string.label_subagent), it.agentNickname, it.agentRole).joinToString(" · ")
         } else {
             projectName(it.cwd)
         }
@@ -1108,13 +1122,13 @@ internal fun ConversationFloatingHeader(
                     )
                     if (actions != null && showNewTaskShortcut) {
                         IconButton(onClick = actions.onNewTask) {
-                            Icon(Icons.Rounded.Add, contentDescription = "新建任务")
+                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.label_new_task))
                         }
                     }
                     if (actions != null) {
                         Box {
                             IconButton(onClick = { actionsExpanded = true }) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "会话操作")
+                                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.label_conversation_actions))
                             }
                             DropdownMenu(
                                 expanded = actionsExpanded,
@@ -1122,7 +1136,7 @@ internal fun ConversationFloatingHeader(
                             ) {
                                 if (!showNewTaskShortcut) {
                                     ChatActionMenuItem(
-                                        text = "新建任务",
+                                        text = appText(R.string.label_new_task),
                                         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                                         onClick = {
                                             actionsExpanded = false
@@ -1131,7 +1145,7 @@ internal fun ConversationFloatingHeader(
                                     )
                                 }
                                 ChatActionMenuItem(
-                                    text = "重命名",
+                                    text = appText(R.string.label_rename),
                                     icon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                                     onClick = {
                                         actionsExpanded = false
@@ -1139,7 +1153,7 @@ internal fun ConversationFloatingHeader(
                                     },
                                 )
                                 ChatActionMenuItem(
-                                    text = "分叉会话",
+                                    text = appText(R.string.label_fork_conversation),
                                     icon = { Icon(Icons.AutoMirrored.Rounded.CallSplit, contentDescription = null) },
                                     onClick = {
                                         actionsExpanded = false
@@ -1148,7 +1162,7 @@ internal fun ConversationFloatingHeader(
                                 )
                                 if (conversation?.isViewOnly != true) {
                                     ChatActionMenuItem(
-                                        text = "目标管理",
+                                        text = appText(R.string.label_manage_goal),
                                         icon = { Icon(Icons.Rounded.Flag, contentDescription = null) },
                                         onClick = {
                                             actionsExpanded = false
@@ -1157,7 +1171,7 @@ internal fun ConversationFloatingHeader(
                                     )
                                 }
                                 ChatActionMenuItem(
-                                    text = "对话统计",
+                                    text = appText(R.string.label_conversation_stats),
                                     icon = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
                                     onClick = {
                                         actionsExpanded = false
@@ -1185,7 +1199,7 @@ private fun NavigationMenuIcon(
 ) {
     Icon(
         Icons.Rounded.Menu,
-        contentDescription = if (navigationOpen) "收起导航" else "打开导航",
+        contentDescription = if (navigationOpen) appText(R.string.label_close_navigation) else appText(R.string.label_open_navigation),
     )
 }
 
@@ -1195,16 +1209,16 @@ private fun NavigationAttentionButton(
     onClick: () -> Unit,
 ) {
     val statusLabel = when (attention.targetAttention) {
-        ThreadAttention.FAILED -> "失败"
-        ThreadAttention.NEEDS_INPUT -> "待处理"
-        ThreadAttention.READY -> "可审阅"
-        ThreadAttention.RUNNING -> error("运行中的会话不应显示为待处理")
+        ThreadAttention.FAILED -> appText(R.string.label_failed)
+        ThreadAttention.NEEDS_INPUT -> appText(R.string.label_pending)
+        ThreadAttention.READY -> appText(R.string.label_ready_for_review)
+        ThreadAttention.RUNNING -> error(appText(R.string.label_a_running_conversation_cannot_be_pending))
     }
     val statusColor = when (attention.targetAttention) {
         ThreadAttention.FAILED -> MaterialTheme.colorScheme.error
         ThreadAttention.NEEDS_INPUT -> MaterialTheme.statusColors.warning
         ThreadAttention.READY -> MaterialTheme.statusColors.info
-        ThreadAttention.RUNNING -> error("运行中的会话不应显示为待处理")
+        ThreadAttention.RUNNING -> error(appText(R.string.label_a_running_conversation_cannot_be_pending))
     }
     val badgeContentColor = if (attention.targetAttention == ThreadAttention.FAILED) {
         MaterialTheme.colorScheme.onError
@@ -1230,9 +1244,9 @@ private fun NavigationAttentionButton(
                     ThreadAttention.FAILED -> Icons.Rounded.ErrorOutline
                     ThreadAttention.NEEDS_INPUT -> Icons.Rounded.PriorityHigh
                     ThreadAttention.READY -> Icons.Rounded.Circle
-                    ThreadAttention.RUNNING -> error("运行中的会话不应显示为待处理")
+                    ThreadAttention.RUNNING -> error(appText(R.string.label_a_running_conversation_cannot_be_pending))
                 },
-                contentDescription = "打开下一个${statusLabel}会话，共 ${attention.count} 个待处理会话",
+                contentDescription = stringResource(R.string.format_next_conversation_pending, statusLabel, attention.count),
                 modifier = if (attention.targetAttention == ThreadAttention.READY) {
                     Modifier.size(12.dp)
                 } else {
@@ -1278,7 +1292,7 @@ private fun ForkFromTurnAction(
                 )
             }
             Spacer(Modifier.width(6.dp))
-            Text(if (isCreating) "正在创建…" else "从这里继续")
+            Text(if (isCreating) appText(R.string.label_creating) else appText(R.string.label_continue_from_here))
         }
     }
 }
@@ -1310,7 +1324,7 @@ private fun ConversationItemView(
             asyncReplyEnabled = asyncReplyEnabled,
             onAsyncReply = onAsyncReply,
         )
-        else -> error("处理过程条目应在详情面板展示")
+        else -> error(appText(R.string.label_show_activity_entries_in_the_details_panel))
     }
 }
 
@@ -1348,7 +1362,7 @@ private fun UserShellCommand(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "用户 Shell",
+                    appText(R.string.label_user_shell),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
                     color = statusColor,
@@ -1358,10 +1372,10 @@ private fun UserShellCommand(
                 } else {
                     Text(
                         when (item.status) {
-                            ActivityStatus.COMPLETED -> "已完成"
-                            ActivityStatus.FAILED -> "失败"
-                            ActivityStatus.DECLINED -> "已取消"
-                            ActivityStatus.INTERRUPTED -> "已中断"
+                            ActivityStatus.COMPLETED -> appText(R.string.label_completed)
+                            ActivityStatus.FAILED -> appText(R.string.label_failed)
+                            ActivityStatus.DECLINED -> appText(R.string.label_canceled)
+                            ActivityStatus.INTERRUPTED -> appText(R.string.label_interrupted)
                             ActivityStatus.IN_PROGRESS -> error("已处理进行中状态")
                         },
                         style = MaterialTheme.typography.labelMedium,
@@ -1379,19 +1393,19 @@ private fun UserShellCommand(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                CopyTextIconButton(item.cwd, "复制工作目录")
+                CopyTextIconButton(item.cwd, appText(R.string.label_copy_working_directory))
             }
             if (item.output.isNotBlank()) {
                 TerminalOutputBlock(item.output)
             } else if (item.status == ActivityStatus.IN_PROGRESS) {
                 Text(
-                    "等待命令输出…",
+                    appText(R.string.label_waiting_for_output),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             val result = listOfNotNull(
-                item.exitCode?.let { "退出码 $it" },
+                item.exitCode?.let { appText(R.string.format_exit_code, it) },
                 item.durationMillis?.let(::formatShellDuration),
             ).joinToString(" · ")
             if (result.isNotEmpty()) {
@@ -1406,9 +1420,9 @@ private fun UserShellCommand(
 }
 
 internal fun formatShellDuration(durationMillis: Long): String = when {
-    durationMillis < 1_000L -> "小于 1 秒"
-    durationMillis % 1_000L < 100L -> "${durationMillis / 1_000L} 秒"
-    else -> "${durationMillis / 1_000L}.${durationMillis % 1_000L / 100L} 秒"
+    durationMillis < 1_000L -> appText(R.string.label_under_a_second)
+    durationMillis % 1_000L < 100L -> appText(R.string.format_s, durationMillis / 1_000L)
+    else -> appText(R.string.format_s_alt, durationMillis / 1_000L, durationMillis % 1_000L / 100L)
 }
 
 @Composable
@@ -1497,7 +1511,7 @@ internal fun ChatMarkdown(
             onConfirm = {
                 pendingExternalUri = null
                 runCatching { externalUriHandler.openUri(uri) }
-                    .onFailure { error -> currentLinkError(error.message ?: "无法打开链接") }
+                    .onFailure { error -> currentLinkError(error.message ?: appText(R.string.label_cannot_open_link)) }
             },
         )
     }
@@ -1529,7 +1543,7 @@ private fun ExecutableMarkdownCodeFence(
                             Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                         }
                         Spacer(Modifier.width(4.dp))
-                        Text(if (submitting) "执行中" else "执行")
+                        Text(if (submitting) appText(R.string.label_running_alt) else appText(R.string.label_run))
                     }
                 }
             }
@@ -1538,8 +1552,8 @@ private fun ExecutableMarkdownCodeFence(
         if (confirmationOpen) {
             AlertDialog(
                 onDismissRequest = { confirmationOpen = false },
-                title = { Text("确认执行这段 Shell 命令？") },
-                text = { Text("命令将在服务端当前项目目录直接执行，不受 Codex 沙箱限制") },
+                title = { Text(stringResource(R.string.label_run_this_shell_command)) },
+                text = { Text(stringResource(R.string.label_this_runs_directly_in_the_project_directory_on_the)) },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -1554,12 +1568,12 @@ private fun ExecutableMarkdownCodeFence(
                             }
                         },
                     ) {
-                        Text("执行")
+                        Text(stringResource(R.string.label_run))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { confirmationOpen = false }) {
-                        Text("取消")
+                        Text(stringResource(R.string.label_cancel))
                     }
                 },
             )
@@ -1579,10 +1593,10 @@ private fun ExternalLinkConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("打开外部链接？") },
+        title = { Text(stringResource(R.string.label_open_external_link)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("即将在浏览器或其他应用中打开以下地址，请确认协议和域名")
+                Text(stringResource(R.string.label_check_the_protocol_and_domain_before_opening_this_address))
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1601,8 +1615,8 @@ private fun ExternalLinkConfirmationDialog(
                 }
             }
         },
-        confirmButton = { Button(onClick = onConfirm) { Text("继续打开") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.label_open_link)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -1646,33 +1660,33 @@ internal fun PendingRequestBanner(
             Column(Modifier.weight(1f)) {
                 Text(pendingRequestTitle(request), style = MaterialTheme.typography.labelLarge)
                 Text(
-                    if (requestCount > 1) "还有 ${requestCount - 1} 项等待处理" else pendingRequestSummary(request),
+                    if (requestCount > 1) appText(R.string.format_more_pending, requestCount - 1) else pendingRequestSummary(request),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text("查看", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_view), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
 private fun pendingRequestTitle(request: PendingServerRequest): String = when (request) {
     is PendingServerRequest.Approval -> if (request.type == ApprovalType.COMMAND_EXECUTION) {
-        "命令等待确认"
+        appText(R.string.label_confirm_command)
     } else {
-        "文件修改等待确认"
+        appText(R.string.label_confirm_file_changes)
     }
 
-    is PendingServerRequest.Questions -> "Codex 需要你的回答"
-    is PendingServerRequest.McpElicitation -> "${request.serverName} 请求确认"
-    is PendingServerRequest.Permissions -> "权限请求"
+    is PendingServerRequest.Questions -> appText(R.string.label_codex_needs_your_input)
+    is PendingServerRequest.McpElicitation -> appText(R.string.format_requests_confirmation, request.serverName)
+    is PendingServerRequest.Permissions -> appText(R.string.label_permission_request)
 }
 
 private fun pendingRequestSummary(request: PendingServerRequest): String = when (request) {
-    is PendingServerRequest.Approval -> request.reason ?: request.command ?: request.cwd ?: "查看详情后决定"
-    is PendingServerRequest.Questions -> request.questions.firstOrNull()?.question ?: "请补充信息"
+    is PendingServerRequest.Approval -> request.reason ?: request.command ?: request.cwd ?: appText(R.string.label_review_details)
+    is PendingServerRequest.Questions -> request.questions.firstOrNull()?.question ?: appText(R.string.label_more_information_needed)
     is PendingServerRequest.McpElicitation -> request.message
     is PendingServerRequest.Permissions -> request.reason ?: request.cwd
 }
@@ -1732,22 +1746,22 @@ private fun ApprovalCard(
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                if (approval.type == ApprovalType.COMMAND_EXECUTION) "命令等待审批" else "文件修改等待审批",
+                if (approval.type == ApprovalType.COMMAND_EXECUTION) appText(R.string.label_command_awaiting_approval) else appText(R.string.label_file_changes_awaiting_approval),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error,
             )
             approval.reason?.takeIf(String::isNotBlank)?.let { Text(it) }
             approval.command?.takeIf(String::isNotBlank)?.let { ShellCommandBlock(it) }
             approval.cwd?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            approval.networkHost?.let { Text("网络主机：$it") }
-            approval.grantRoot?.let { Text("授权目录：$it") }
+            approval.networkHost?.let { Text(stringResource(R.string.format_host, it)) }
+            approval.grantRoot?.let { Text(stringResource(R.string.format_directory, it)) }
             if (approval.commandActions.isNotEmpty()) {
-                Text("这条命令将执行", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_this_command_will_run), style = MaterialTheme.typography.labelLarge)
                 approval.commandActions.forEach { CommandActionView(it) }
             }
             approval.proposedExecPolicy?.let { amendment ->
                 PolicyProposal(
-                    title = "以后允许执行同类命令",
+                    title = appText(R.string.label_allow_similar_commands_in_future),
                     description = amendment.command.joinToString(" "),
                     technicalDetails = amendment.responseJson,
                 )
@@ -1755,15 +1769,15 @@ private fun ApprovalCard(
                     onClick = { onExecPolicy(amendment.responseJson) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("保存命令规则并允许本次操作")
+                    Text(stringResource(R.string.label_save_command_rule_and_allow_this_action))
                 }
             }
             approval.proposedNetworkPolicies.forEach { amendment ->
                 PolicyProposal(
                     title = if (amendment.action == NetworkPolicyRuleAction.ALLOW) {
-                        "以后允许访问此主机"
+                        appText(R.string.label_always_allow_this_host)
                     } else {
-                        "以后阻止访问此主机"
+                        appText(R.string.label_always_block_this_host)
                     },
                     description = amendment.host,
                     technicalDetails = amendment.responseJson,
@@ -1771,21 +1785,21 @@ private fun ApprovalCard(
                 OutlinedButton(
                     onClick = { onNetworkPolicy(amendment.responseJson) },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("保存网络规则并允许本次操作") }
+                ) { Text(stringResource(R.string.label_save_network_rule_and_allow_this_action)) }
             }
             Button(
                 onClick = { onDecision(ApprovalDecision.ACCEPT) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("允许一次") }
+            ) { Text(stringResource(R.string.label_allow_once)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { onDecision(ApprovalDecision.ACCEPT_FOR_SESSION) },
                     modifier = Modifier.weight(1f),
-                ) { Text("本会话允许") }
+                ) { Text(stringResource(R.string.label_allow_for_this_session)) }
                 TextButton(
                     onClick = { onDecision(ApprovalDecision.DECLINE) },
                     modifier = Modifier.weight(1f),
-                ) { Text("拒绝") }
+                ) { Text(stringResource(R.string.label_deny)) }
             }
         }
     }
@@ -1824,7 +1838,7 @@ private fun QuestionsCard(
     val canSubmit = allQuestionsAnswered(request.questions, answers) && remainingMillis != 0L
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Codex 需要你的回答", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.label_codex_needs_your_input), style = MaterialTheme.typography.titleMedium)
             request.questions.forEach { question ->
                 Text(question.header, style = MaterialTheme.typography.labelLarge)
                 SelectionContainer {
@@ -1894,7 +1908,7 @@ private fun QuestionsCard(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 RadioButton(selected = selected, onClick = null)
-                                Text("其他回答", style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.label_other_answer), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -1903,7 +1917,7 @@ private fun QuestionsCard(
                             value = answers[question.id].orEmpty().singleOrNull().orEmpty(),
                             onValueChange = { value -> answers = answers + (question.id to listOf(value)) },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text(if (question.isSecret) "保密回答" else "回答") },
+                            label = { Text(if (question.isSecret) appText(R.string.label_private_answer) else appText(R.string.label_answer)) },
                             visualTransformation = if (question.isSecret) {
                                 PasswordVisualTransformation()
                             } else {
@@ -1915,7 +1929,7 @@ private fun QuestionsCard(
             }
             remainingMillis?.let {
                 Text(
-                    if (it > 0L) "将在 ${(it + 999L) / 1_000L} 秒后自动处理" else "该请求正在自动处理",
+                    if (it > 0L) appText(R.string.format_automatic_action_in_s, (it + 999L) / 1_000L) else appText(R.string.label_this_request_is_handled_automatically),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1924,7 +1938,7 @@ private fun QuestionsCard(
                 onClick = { onSubmit(answers) },
                 enabled = canSubmit,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("提交回答") }
+            ) { Text(stringResource(R.string.label_submit_answer)) }
         }
     }
 }
@@ -1938,34 +1952,34 @@ private fun McpElicitationCard(
     var content by rememberSaveable(request.requestKey) { mutableStateOf("") }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("${request.serverName} 请求确认", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.format_requests_confirmation, request.serverName), style = MaterialTheme.typography.titleMedium)
             Text(request.message)
             request.requestedSchema?.let {
-                Text("该服务需要结构化响应", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_this_service_requires_a_structured_response), style = MaterialTheme.typography.labelLarge)
                 ExpandableTechnicalDetails(it)
                 OutlinedTextField(
                     value = content,
                     onValueChange = { content = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("响应内容（JSON 格式）") },
+                    label = { Text(stringResource(R.string.label_response_json)) },
                     minLines = 3,
                 )
             }
             request.url?.let { url ->
                 OutlinedButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("打开授权页面")
+                    Text(stringResource(R.string.label_open_authorization_page))
                 }
             }
             Button(
                 onClick = { onDecision("accept", content.ifBlank { null }) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("接受") }
+            ) { Text(stringResource(R.string.label_accept)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onDecision("decline", null) }, modifier = Modifier.weight(1f)) {
-                    Text("拒绝")
+                    Text(stringResource(R.string.label_deny))
                 }
                 TextButton(onClick = { onDecision("cancel", null) }, modifier = Modifier.weight(1f)) {
-                    Text("取消")
+                    Text(stringResource(R.string.label_cancel))
                 }
             }
         }
@@ -1980,27 +1994,27 @@ private fun PermissionsCard(
     var strictAutoReview by rememberSaveable(request.requestKey) { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("权限请求", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.label_permission_request), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
             request.reason?.let { Text(it) }
             Text(request.cwd, style = MaterialTheme.typography.labelSmall)
             PermissionSummary(request.requestedPermissions)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("本回合后续命令严格自动审查", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.label_strict_automatic_review_for_remaining_commands_this_turn), modifier = Modifier.weight(1f))
                 Switch(checked = strictAutoReview, onCheckedChange = { strictAutoReview = it })
             }
             Button(
                 onClick = { onDecision(true, false, strictAutoReview) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("允许一次") }
+            ) { Text(stringResource(R.string.label_allow_once)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { onDecision(true, true, false) },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("本会话允许")
+                    Text(stringResource(R.string.label_allow_for_this_session))
                 }
                 TextButton(onClick = { onDecision(false, false, false) }, modifier = Modifier.weight(1f)) {
-                    Text("拒绝")
+                    Text(stringResource(R.string.label_deny))
                 }
             }
         }
@@ -2032,7 +2046,7 @@ private fun ConversationAccessoryPanels(
                 .verticalScroll(rememberScrollState()),
         ) {
             if (conversation.history.recentAsyncQuestion() != null) {
-                TextButton(onClick = onLocateQuestion) { Text("查看最近提问") }
+                TextButton(onClick = onLocateQuestion) { Text(stringResource(R.string.label_recent_questions)) }
             }
             ThreadQueuePanel(
                 threadId = conversation.threadId,
@@ -2255,14 +2269,14 @@ internal fun ConversationComposer(
                 composerValue = it
                 onMessageChange(it.text)
             },
-            placeholder = if (isShellMode) "输入要在服务端执行的命令" else placeholder,
+            placeholder = if (isShellMode) appText(R.string.label_enter_a_command_to_run_on_the_server) else placeholder,
             enabled = !isSending,
             compactEndExtra = compactEndExtra,
             leadingContent = {
                 if (isShellMode) {
                     Icon(
                         Icons.Rounded.Terminal,
-                        contentDescription = "Shell 模式",
+                        contentDescription = stringResource(R.string.label_shell_mode),
                         tint = MaterialTheme.statusColors.warning,
                     )
                 } else {
@@ -2307,7 +2321,7 @@ internal fun ConversationComposer(
             expandedContent = {
                 if (isShellMode) {
                     Text(
-                        text = "服务端 Shell · ${requireNotNull(shellTarget).serverName}",
+                        text = appText(R.string.format_server_shell, requireNotNull(shellTarget).serverName),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2336,12 +2350,12 @@ internal fun ConversationComposer(
                         enabled = !isSending,
                         modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(Icons.Rounded.Stop, contentDescription = "停止")
+                        Icon(Icons.Rounded.Stop, contentDescription = stringResource(R.string.label_stop))
                     }
                 }
                 if (onQueue != null && isRunning && hasInput && !isShellMode) {
                     IconButton(onClick = onQueue, enabled = sendEnabled && !isSending && !isAddingImage, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = "排队到下一回合")
+                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = stringResource(R.string.label_queue_for_next_turn))
                     }
                 }
                 val stopsActiveTurn = isRunning && !hasInput
@@ -2367,9 +2381,9 @@ internal fun ConversationComposer(
                     },
                     isLoading = isSending,
                     contentDescription = when {
-                        stopsActiveTurn -> "停止"
-                        isShellMode -> "执行 Shell 命令"
-                        else -> "发送"
+                        stopsActiveTurn -> appText(R.string.label_stop)
+                        isShellMode -> appText(R.string.label_run_shell_command)
+                        else -> appText(R.string.label_send)
                     },
                 )
             },
@@ -2430,7 +2444,7 @@ private fun ShellModeBanner(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "服务端 Shell · ${target.serverName}",
+                    appText(R.string.format_server_shell, target.serverName),
                     style = MaterialTheme.typography.labelLarge,
                     color = color,
                 )
@@ -2442,7 +2456,7 @@ private fun ShellModeBanner(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    blockReason ?: "命令将在服务端主机直接执行，不受线程沙箱和审批策略限制",
+                    blockReason ?: appText(R.string.label_this_runs_directly_on_the_server_outside_the_thread),
                     style = MaterialTheme.typography.bodySmall,
                     color = color,
                 )
@@ -2454,7 +2468,7 @@ private fun ShellModeBanner(
             ) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "退出 Shell 模式",
+                    contentDescription = stringResource(R.string.label_exit_shell_mode),
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -2466,12 +2480,14 @@ internal fun composerModelLabel(
     model: String?,
     reasoningEffort: String?,
     models: List<ModelOption>,
+    sessionModel: String? = null,
+    sessionEffort: String? = null,
 ): String {
-    val selectedModel = models.firstOrNull { it.model == model }
-    return listOfNotNull(
-        selectedModel?.displayName ?: model ?: "默认模型",
-        reasoningEffort,
-    ).joinToString(" · ")
+    val id = model?.takeIf { it.isNotBlank() } ?: sessionModel?.takeIf { it.isNotBlank() }
+    val label = models.firstOrNull { it.model == id }?.displayName?.takeIf { it.isNotBlank() }
+    val effort = reasoningEffort?.takeIf { it.isNotBlank() }
+        ?: sessionEffort?.takeIf { id == sessionModel && it.isNotBlank() }
+    return "${label ?: id ?: appText(R.string.label_server_default)} · ${effort ?: appText(R.string.label_effort_unspecified)}"
 }
 
 @Composable
@@ -2480,7 +2496,7 @@ private fun ActivePlanCard(plan: ActiveTurnPlan) {
     val progressLabel = "$currentStepNumber/${plan.steps.size}"
     val summary = plan.steps.firstOrNull { it.status == PlanStepStatus.IN_PROGRESS }?.text
         ?: plan.steps.firstOrNull { it.status == PlanStepStatus.PENDING }?.text
-        ?: "计划步骤已完成"
+        ?: appText(R.string.label_plan_step_completed)
     var expanded by remember { mutableStateOf(false) }
     val expansionTarget = expanded
     val expansionPhase = rememberContentExpansionPhase(expansionTarget)
@@ -2511,7 +2527,7 @@ private fun ActivePlanCard(plan: ActiveTurnPlan) {
                     .then(if (expansionPhase.bodyIncluded) Modifier.fillMaxWidth() else Modifier)
                     .clickable(role = Role.Button) { expanded = !expanded }
                     .semantics {
-                        stateDescription = if (expansionTarget) "已展开" else "已收起"
+                        stateDescription = if (expansionTarget) appText(R.string.label_expanded) else appText(R.string.label_collapsed)
                     }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2520,7 +2536,7 @@ private fun ActivePlanCard(plan: ActiveTurnPlan) {
                     modifier = Modifier
                         .widthIn(min = 24.dp)
                         .clearAndSetSemantics {
-                            contentDescription = "第 $currentStepNumber 步，共 ${plan.steps.size} 步"
+                            contentDescription = appText(R.string.format_step_of, currentStepNumber, plan.steps.size)
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2580,9 +2596,9 @@ private fun ActivePlanCard(plan: ActiveTurnPlan) {
                             verticalAlignment = Alignment.Top,
                         ) {
                             val (icon, description) = when (step.status) {
-                                PlanStepStatus.COMPLETED -> Icons.Rounded.Check to "已完成"
-                                PlanStepStatus.IN_PROGRESS -> Icons.Rounded.HourglassTop to "进行中"
-                                PlanStepStatus.PENDING -> Icons.Rounded.RadioButtonUnchecked to "待处理"
+                                PlanStepStatus.COMPLETED -> Icons.Rounded.Check to appText(R.string.label_completed)
+                                PlanStepStatus.IN_PROGRESS -> Icons.Rounded.HourglassTop to appText(R.string.label_in_progress)
+                                PlanStepStatus.PENDING -> Icons.Rounded.RadioButtonUnchecked to appText(R.string.label_pending)
                             }
                             Icon(
                                 imageVector = icon,
@@ -2641,7 +2657,7 @@ private fun ComposerAddMenu(
         val addButtonColors = IconButtonDefaults.iconButtonColors()
         Icon(
             imageVector = Icons.Rounded.Add,
-            contentDescription = "更多输入方式",
+            contentDescription = stringResource(R.string.label_more_input_options),
             modifier = Modifier
                 .size(48.dp)
                 .menuAnchor(
@@ -2667,13 +2683,13 @@ private fun ComposerAddMenu(
                 )
             } else {
                 DropdownMenuItem(
-                    text = { Text("快捷短语") },
+                    text = { Text(stringResource(R.string.label_quick_phrases)) },
                     leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
                     onClick = { onShowQuickPhrases(true) },
                 )
                 HorizontalDivider()
                 DropdownMenuItem(
-                    text = { Text("设备图片") },
+                    text = { Text(stringResource(R.string.label_on_device_image)) },
                     leadingIcon = { Icon(Icons.Rounded.Image, contentDescription = null) },
                     onClick = {
                         onExpandedChange(false)
@@ -2681,7 +2697,7 @@ private fun ComposerAddMenu(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("图片地址") },
+                    text = { Text(stringResource(R.string.label_image_url)) },
                     leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
                     onClick = {
                         onExpandedChange(false)
@@ -2698,7 +2714,7 @@ private fun ComposerAddMenu(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("App 与 Plugin") },
+                    text = { Text(stringResource(R.string.label_apps_and_plugins)) },
                     leadingIcon = { Icon(Icons.Rounded.Apps, contentDescription = null) },
                     onClick = {
                         onExpandedChange(false)
@@ -2710,12 +2726,12 @@ private fun ComposerAddMenu(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("服务端 Shell")
+                                Text(stringResource(R.string.label_server_shell))
                                 Text(
                                     if (shellEntryEnabled) {
-                                        "在当前服务器直接执行命令"
+                                        appText(R.string.label_run_a_command_directly_on_this_server)
                                     } else {
-                                        "请先清空输入与附件"
+                                        appText(R.string.label_clear_input_and_attachments_first)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                 )
@@ -2743,13 +2759,13 @@ private fun ImageAddressDialog(
     var value by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("添加图片地址") },
+        title = { Text(stringResource(R.string.label_add_image_url)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionChipRow(
                     values = ManualAttachment.entries,
                     selected = kind,
-                    label = { if (it == ManualAttachment.IMAGE_URL) "图片 URL" else "服务端图片" },
+                    label = { if (it == ManualAttachment.IMAGE_URL) appText(R.string.label_image_url_alt) else appText(R.string.label_server_image) },
                     onSelect = { kind = it },
                 )
                 OutlinedTextField(
@@ -2758,7 +2774,7 @@ private fun ImageAddressDialog(
                     modifier = Modifier.fillMaxWidth(),
                     label = {
                         Text(
-                            if (kind == ManualAttachment.IMAGE_URL) "URL 或 data URL" else "服务端绝对路径",
+                            if (kind == ManualAttachment.IMAGE_URL) appText(R.string.label_url_or_data_url) else appText(R.string.label_absolute_server_path),
                         )
                     },
                     singleLine = true,
@@ -2775,16 +2791,17 @@ private fun ImageAddressDialog(
                 },
                 enabled = value.isNotBlank(),
             ) {
-                Text("添加")
+                Text(stringResource(R.string.label_add_alt))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
 @Composable
 private fun TurnOptionsSheet(
     value: TurnOptions,
+    sessionLabel: String,
     modelListState: ModelListState,
     onDismiss: () -> Unit,
     onRetryModels: () -> Unit,
@@ -2810,12 +2827,13 @@ private fun TurnOptionsSheet(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("下一轮设置", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.label_next_turn), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.format_session_settings, sessionLabel), style = MaterialTheme.typography.bodyMedium)
             Text(
-                "设置仅用于下一次发送，服务端确认接收后恢复会话默认值",
+                appText(R.string.label_these_settings_apply_once_conversation_defaults_resume_after_the),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text("模型", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_model), style = MaterialTheme.typography.labelLarge)
             when (modelListState) {
                 ModelListState.Idle,
                 ModelListState.Loading,
@@ -2824,21 +2842,21 @@ private fun TurnOptionsSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("正在加载模型", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.label_loading_models), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 is ModelListState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ExpandableErrorDetails(modelListState.error)
-                    TextButton(onClick = onRetryModels) { Text("重试") }
+                    TextButton(onClick = onRetryModels) { Text(stringResource(R.string.label_retry)) }
                 }
 
                 is ModelListState.Ready -> if (selectableModels.isEmpty()) {
-                    Text("当前服务端没有可选模型", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.label_no_models_available_on_this_server), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     OptionChipRow(
                         values = listOf<ModelOption?>(null) + selectableModels,
                         selected = model,
-                        label = { it?.displayName ?: "会话默认" },
+                        label = { it?.displayName ?: appText(R.string.label_conversation_default) },
                         onSelect = { selected ->
                             options = options.copy(
                                 model = selected?.model,
@@ -2850,15 +2868,15 @@ private fun TurnOptionsSheet(
                 }
             }
             model?.reasoningEfforts?.takeIf(List<*>::isNotEmpty)?.let { efforts ->
-                Text("推理强度", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_reasoning_effort_alt), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = listOf<String?>(null) + efforts.map { it.value },
                     selected = options.reasoningEffort,
-                    label = { effort -> effort ?: "默认" },
+                    label = { effort -> effort ?: appText(R.string.label_default) },
                     onSelect = { options = options.copy(reasoningEffort = it) },
                 )
             }
-            Text("审批者", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_reviewer), style = MaterialTheme.typography.labelLarge)
             OptionChipRow(
                 values = listOf<ApprovalReviewer?>(null) + ApprovalReviewer.entries,
                 selected = options.approvalsReviewer,
@@ -2867,7 +2885,7 @@ private fun TurnOptionsSheet(
                 onSelect = { options = options.copy(approvalsReviewer = it) },
             )
             options.approvalsReviewer?.let { SettingDescription(stringResource(it.displayDescriptionRes)) }
-            Text("审批策略", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_approval_policy), style = MaterialTheme.typography.labelLarge)
             OptionChipRow(
                 values = listOf<ApprovalPolicy?>(null) + ApprovalPolicy.entries,
                 selected = options.approvalPolicy,
@@ -2876,7 +2894,7 @@ private fun TurnOptionsSheet(
                 onSelect = { options = options.copy(approvalPolicy = it) },
             )
             options.approvalPolicy?.let { SettingDescription(stringResource(it.displayDescriptionRes)) }
-            Text("沙箱", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.label_sandbox), style = MaterialTheme.typography.labelLarge)
             OptionChipRow(
                 values = listOf<SandboxMode?>(null) + SandboxMode.entries,
                 selected = options.sandboxMode,
@@ -2892,29 +2910,29 @@ private fun TurnOptionsSheet(
             }
             HorizontalDivider(Modifier.padding(vertical = 2.dp))
             TextButton(onClick = { showAdvanced = !showAdvanced }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (showAdvanced) "收起高级设置" else "展开高级设置")
+                Text(if (showAdvanced) appText(R.string.label_hide_advanced_settings) else appText(R.string.label_show_advanced_settings))
             }
             if (showAdvanced) {
                 OutlinedTextField(
                     value = options.cwd.orEmpty(),
                     onValueChange = { options = options.copy(cwd = it.ifBlank { null }) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("工作目录覆盖，可留空") },
+                    label = { Text(stringResource(R.string.label_working_directory_override_optional)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = options.model.orEmpty(),
                     onValueChange = { options = options.copy(model = it.ifBlank { null }) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("模型 ID，可留空") },
+                    label = { Text(stringResource(R.string.label_model_id_optional)) },
                     singleLine = true,
                 )
                 model?.serviceTiers?.takeIf(List<*>::isNotEmpty)?.let { tiers ->
-                    Text("服务层级", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.label_service_tier), style = MaterialTheme.typography.labelLarge)
                     OptionChipRow(
                         values = listOf<String?>(null) + tiers.map { it.value },
                         selected = options.serviceTier,
-                        label = { tier -> tiers.firstOrNull { it.value == tier }?.label ?: "默认" },
+                        label = { tier -> tiers.firstOrNull { it.value == tier }?.label ?: appText(R.string.label_default) },
                         onSelect = { options = options.copy(serviceTier = it) },
                     )
                 }
@@ -2922,10 +2940,10 @@ private fun TurnOptionsSheet(
                     value = options.serviceTier.orEmpty(),
                     onValueChange = { options = options.copy(serviceTier = it.ifBlank { null }) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("服务层级，可留空") },
+                    label = { Text(stringResource(R.string.label_service_tier_optional)) },
                     singleLine = true,
                 )
-                Text("推理摘要", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_reasoning_summary), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = listOf<ReasoningSummary?>(null) + ReasoningSummary.entries,
                     selected = options.reasoningSummary,
@@ -2934,7 +2952,7 @@ private fun TurnOptionsSheet(
                     onSelect = { options = options.copy(reasoningSummary = it) },
                 )
                 if (model == null || model.supportsPersonality) {
-                    Text("人格", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.label_personality), style = MaterialTheme.typography.labelLarge)
                     OptionChipRow(
                         values = listOf<Personality?>(null) + Personality.entries,
                         selected = options.personality,
@@ -2945,7 +2963,7 @@ private fun TurnOptionsSheet(
                 }
                 if (options.sandboxMode == SandboxMode.READ_ONLY || options.sandboxMode == SandboxMode.WORKSPACE_WRITE) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("允许网络访问", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.label_allow_network_access), modifier = Modifier.weight(1f))
                         Switch(
                             checked = options.sandboxNetworkAccess,
                             onCheckedChange = { options = options.copy(sandboxNetworkAccess = it) },
@@ -2957,18 +2975,18 @@ private fun TurnOptionsSheet(
                         value = writableRoots,
                         onValueChange = { writableRoots = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("额外可写绝对路径，每行一个") },
+                        label = { Text(stringResource(R.string.label_additional_writable_paths_one_absolute_path_per_line)) },
                         minLines = 2,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("排除 TMPDIR", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.label_exclude_tmpdir), modifier = Modifier.weight(1f))
                         Switch(
                             checked = options.sandboxExcludeTmpdirEnvVar,
                             onCheckedChange = { options = options.copy(sandboxExcludeTmpdirEnvVar = it) },
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("排除 /tmp", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.label_exclude_tmp), modifier = Modifier.weight(1f))
                         Switch(
                             checked = options.sandboxExcludeSlashTmp,
                             onCheckedChange = { options = options.copy(sandboxExcludeSlashTmp = it) },
@@ -2979,7 +2997,7 @@ private fun TurnOptionsSheet(
                     value = options.outputSchema.orEmpty(),
                     onValueChange = { options = options.copy(outputSchema = it.ifBlank { null }) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("结构化输出 JSON Schema，可留空") },
+                    label = { Text(stringResource(R.string.label_output_json_schema_optional)) },
                     minLines = 3,
                 )
             }
@@ -2995,7 +3013,7 @@ private fun TurnOptionsSheet(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("应用设置") }
+            ) { Text(stringResource(R.string.label_apply_settings)) }
             Spacer(Modifier.height(12.dp))
         }
     }
@@ -3010,12 +3028,12 @@ private fun RenameConversationDialog(
     var name by rememberSaveable(title) { mutableStateOf(title) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("重命名会话") },
+        title = { Text(stringResource(R.string.label_rename_conversation)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("会话名称") },
+                label = { Text(stringResource(R.string.label_conversation_name)) },
                 singleLine = true,
             )
         },
@@ -3024,10 +3042,10 @@ private fun RenameConversationDialog(
                 onClick = { onRename(name.trim()) },
                 enabled = name.isNotBlank() && name.trim() != title,
             ) {
-                Text("保存")
+                Text(stringResource(R.string.label_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -3055,28 +3073,28 @@ private fun ForkConversationSheet(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("分叉会话", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.label_fork_conversation), style = MaterialTheme.typography.titleLarge)
             Text(
-                "选择新会话包含的最后一个回合",
+                appText(R.string.label_choose_the_last_turn_to_include),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (canForkLatest) {
                 ForkSelectionCard(
-                    title = "从最新状态继续",
-                    supportingText = "包含当前会话的全部已完成回合",
+                    title = appText(R.string.label_continue_from_latest),
+                    supportingText = appText(R.string.label_include_all_completed_turns),
                     selected = lastTurnId == null,
                     onClick = { lastTurnId = null },
                 )
             } else {
                 Text(
-                    "当前回合正在执行，仅可选择已完成回合",
+                    appText(R.string.label_only_completed_turns_can_be_selected_while_a_turn),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (turns.isNotEmpty()) {
-                Text("选择历史回合", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.label_choose_a_previous_turn), style = MaterialTheme.typography.titleSmall)
             }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -3086,9 +3104,9 @@ private fun ForkConversationSheet(
                     ForkSelectionCard(
                         title = turn.title,
                         supportingText = if (turn.attachmentCount > 0) {
-                            "${turn.attachmentCount} 个附件"
+                            appText(R.string.format_attachments, turn.attachmentCount)
                         } else {
-                            "已完成的历史回合"
+                            appText(R.string.label_completed_turns)
                         },
                         selected = lastTurnId == turn.turnId,
                         onClick = { lastTurnId = turn.turnId },
@@ -3100,14 +3118,14 @@ private fun ForkConversationSheet(
                 enabled = forkRequest == null && (lastTurnId != null || canForkLatest),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("创建并打开")
+                Text(stringResource(R.string.label_create_and_open))
             }
             TextButton(
                 onClick = onDismiss,
                 enabled = forkRequest == null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("取消")
+                Text(stringResource(R.string.label_cancel))
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -3173,10 +3191,10 @@ private fun ConversationStatisticsPopup(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("对话统计", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.label_conversation_stats), style = MaterialTheme.typography.titleMedium)
             if (usage == null) {
                 Text(
-                    "暂无统计数据",
+                    appText(R.string.label_no_statistics_yet),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
@@ -3192,17 +3210,17 @@ private fun ConversationStatisticsPopup(
 private fun ContextUsageSection(usage: TokenUsage) {
     val contextWindow = usage.modelContextWindow?.takeIf { it > 0 }
     val contextTokens = usage.last.totalTokens
-    Text("当前上下文", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.label_current_context), style = MaterialTheme.typography.titleMedium)
     if (contextWindow == null) {
         Text(
-            "已用 ${formatCompactCount(contextTokens)} Token",
+            appText(R.string.format_tokens_used, formatCompactCount(contextTokens)),
             style = MaterialTheme.typography.bodyMedium,
         )
     } else {
         val remainingTokens = (contextWindow - contextTokens).coerceIn(0L, contextWindow)
         val remainingRatio = remainingTokens.toFloat() / contextWindow
         Text(
-            "剩余 ${formatCompactCount(remainingTokens)} / ${formatCompactCount(contextWindow)} Token" +
+            appText(R.string.format_tokens_left, formatCompactCount(remainingTokens), formatCompactCount(contextWindow)) +
                 " · ${formatPercent(remainingRatio * 100.0)}",
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -3221,21 +3239,21 @@ private fun TokenUsageComparisonChart(
     val axisMaximum = rows.maxOf(TokenUsageComparisonRow::cumulativeTokens)
     val previousColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f)
     val latestColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.58f)
-    Text("Token 用量", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.label_token_usage), style = MaterialTheme.typography.titleMedium)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TokenUsageLegend(color = previousColor, label = "此前调用")
+        TokenUsageLegend(color = previousColor, label = appText(R.string.label_previous_calls))
         Spacer(Modifier.width(12.dp))
-        TokenUsageLegend(color = latestColor, label = "最近一次")
+        TokenUsageLegend(color = latestColor, label = appText(R.string.label_latest))
     }
     rows.forEach { row ->
         Column(
             modifier = Modifier.clearAndSetSemantics {
-                contentDescription = "${row.label}，会话累计 ${formatCompactCount(row.cumulativeTokens)} Token，" +
-                    "最近一次 ${formatCompactCount(row.latestTokens)} Token"
+                contentDescription = appText(R.string.format_tokens_in_total, row.label, formatCompactCount(row.cumulativeTokens)) +
+                    appText(R.string.format_latest_tokens, formatCompactCount(row.latestTokens))
             },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -3256,13 +3274,13 @@ private fun TokenUsageComparisonChart(
                     },
                 )
                 Text(
-                    "累计 ${formatCompactCount(row.cumulativeTokens)}",
+                    appText(R.string.format_total, formatCompactCount(row.cumulativeTokens)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "最近 ${formatCompactCount(row.latestTokens)}",
+                    appText(R.string.format_latest, formatCompactCount(row.latestTokens)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -3307,18 +3325,18 @@ internal data class TokenUsageComparisonRow(
     val previousTokens: Long = cumulativeTokens - latestTokens
 
     init {
-        require(latestTokens >= 0L) { "$label 的最近一次 Token 不能为负数" }
-        require(previousTokens >= 0L) { "$label 的最近一次 Token 不能超过会话累计 Token" }
+        require(latestTokens >= 0L) { appText(R.string.format_negative_latest_tokens_for, label) }
+        require(previousTokens >= 0L) { appText(R.string.format_latest_tokens_exceed_total_for, label) }
     }
 }
 
 internal fun tokenUsageComparisonRows(usage: TokenUsage): List<TokenUsageComparisonRow> = listOf(
-    TokenUsageComparisonRow("总计", usage.total.totalTokens, usage.last.totalTokens),
-    TokenUsageComparisonRow("输入", usage.total.inputTokens, usage.last.inputTokens),
-    TokenUsageComparisonRow("其中缓存", usage.total.cachedInputTokens, usage.last.cachedInputTokens, isDetail = true),
-    TokenUsageComparisonRow("输出", usage.total.outputTokens, usage.last.outputTokens),
+    TokenUsageComparisonRow(appText(R.string.label_total), usage.total.totalTokens, usage.last.totalTokens),
+    TokenUsageComparisonRow(appText(R.string.label_input), usage.total.inputTokens, usage.last.inputTokens),
+    TokenUsageComparisonRow(appText(R.string.label_cached), usage.total.cachedInputTokens, usage.last.cachedInputTokens, isDetail = true),
+    TokenUsageComparisonRow(appText(R.string.label_output), usage.total.outputTokens, usage.last.outputTokens),
     TokenUsageComparisonRow(
-        "其中推理",
+        appText(R.string.label_reasoning_alt),
         usage.total.reasoningOutputTokens,
         usage.last.reasoningOutputTokens,
         isDetail = true,
@@ -3335,7 +3353,7 @@ private fun ReviewDialog(
     var detached by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("代码审查") },
+        title = { Text(stringResource(R.string.label_code_review)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OptionChipRow(
@@ -3354,7 +3372,7 @@ private fun ReviewDialog(
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("在独立会话中审查", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.label_review_in_a_separate_conversation), modifier = Modifier.weight(1f))
                     Switch(checked = detached, onCheckedChange = { detached = it })
                 }
             }
@@ -3371,9 +3389,9 @@ private fun ReviewDialog(
                     onSubmit(target, if (detached) ReviewDelivery.DETACHED else ReviewDelivery.INLINE)
                 },
                 enabled = type == ReviewType.UNCOMMITTED || value.isNotBlank(),
-            ) { Text("开始") }
+            ) { Text(stringResource(R.string.label_start)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -3389,17 +3407,17 @@ private fun GoalDialog(
     var status by rememberSaveable(goal?.status) { mutableStateOf(goal?.status ?: ThreadGoalStatus.ACTIVE) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("目标管理") },
+        title = { Text(stringResource(R.string.label_manage_goal)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = objective,
                     onValueChange = { objective = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("目标") },
+                    label = { Text(stringResource(R.string.label_goal)) },
                     minLines = 3,
                 )
-                Text("状态", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.label_status), style = MaterialTheme.typography.labelLarge)
                 OptionChipRow(
                     values = ThreadGoalStatus.entries,
                     selected = status,
@@ -3410,18 +3428,18 @@ private fun GoalDialog(
                     value = budget,
                     onValueChange = { budget = it.filter(Char::isDigit) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Token 预算，可留空") },
+                    label = { Text(stringResource(R.string.label_token_budget_optional)) },
                     singleLine = true,
                 )
-                if (goal != null) TextButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text("清除目标") }
+                if (goal != null) TextButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.label_clear_goal)) }
             }
         },
         confirmButton = {
             Button(onClick = { onSave(objective.trim(), status, budget.toLongOrNull()) }, enabled = objective.isNotBlank()) {
-                Text("保存")
+                Text(stringResource(R.string.label_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.label_cancel)) } },
     )
 }
 
@@ -3441,9 +3459,12 @@ private enum class ManualAttachment {
     LOCAL_IMAGE,
 }
 
-private enum class ReviewType(val label: String, val inputLabel: String) {
-    UNCOMMITTED("未提交修改", ""),
-    BASE_BRANCH("相对分支", "基础分支"),
-    COMMIT("提交", "提交 SHA"),
-    CUSTOM("自定义", "审查说明"),
+private enum class ReviewType(private val labelRes: Int, private val inputLabelRes: Int = 0) {
+    UNCOMMITTED(R.string.label_uncommitted_changes),
+    BASE_BRANCH(R.string.label_compare_to_branch, R.string.label_base_branch),
+    COMMIT(R.string.label_commit, R.string.label_commit_sha),
+    CUSTOM(R.string.label_custom, R.string.label_review_instructions);
+
+    val label: String get() = appText(labelRes)
+    val inputLabel: String get() = if (inputLabelRes == 0) "" else appText(inputLabelRes)
 }

@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.util.runSuspendCatching
 import com.hebo.codex.util.toUserFacingError
 import kotlinx.coroutines.CoroutineScope
@@ -127,7 +130,7 @@ internal class SubAgentMonitor(
                                 // 查询期间已应用的通知再次重放，防止旧快照覆盖新状态
                                 bufferedEvents.forEach { apply(it, discover = false) }
                             },
-                            onFailure = { errors[parentThreadId] = it.toUserFacingError("无法同步子 Agent 状态") },
+                            onFailure = { errors[parentThreadId] = it.toUserFacingError(appText(R.string.label_cannot_sync_agents)) },
                         )
                         bufferedEvents.clear()
                         if (refreshAgain) {
@@ -142,7 +145,7 @@ internal class SubAgentMonitor(
                                 agents[message.id] = message.agent.copy(lastTurnStatus = status)
                                 errors.remove(message.id)
                             },
-                            onFailure = { errors[message.id] = it.toUserFacingError("无法同步部分子 Agent 状态") },
+                            onFailure = { errors[message.id] = it.toUserFacingError(appText(R.string.label_some_agents_could_not_sync)) },
                         )
                     }
                 }

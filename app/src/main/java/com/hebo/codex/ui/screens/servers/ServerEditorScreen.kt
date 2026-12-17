@@ -2,6 +2,8 @@
 
 package com.hebo.codex.ui.screens.servers
 
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +68,7 @@ fun ServerEditorScreen(
     }
     LaunchedEffect(viewModel) {
         viewModel.testSucceededEvents.collect {
-            noticeState.showMessage("服务器连接成功")
+            noticeState.showMessage(appText(R.string.label_connected_to_server))
         }
     }
     LaunchedEffect(state.errorMessage) {
@@ -80,10 +82,10 @@ fun ServerEditorScreen(
         noticeState = noticeState,
         topBar = {
             TopAppBar(
-                title = { Text(if (state.isEditing) "编辑服务器" else "添加服务器") },
+                title = { Text(if (state.isEditing) appText(R.string.label_edit_server) else appText(R.string.label_add_server)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !state.isBusy) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.label_back))
                     }
                 },
             )
@@ -109,8 +111,7 @@ fun ServerEditorScreen(
                     value = state.name,
                     onValueChange = viewModel::updateName,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("名称") },
-                    placeholder = { Text("Office Server") },
+                    label = { Text(stringResource(R.string.server_name)) },
                     singleLine = true,
                     enabled = state.isReady && !state.isBusy,
                 )
@@ -128,7 +129,7 @@ fun ServerEditorScreen(
                     value = stringResource(R.string.server_auth_capability_token),
                     onValueChange = {},
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("认证方式") },
+                    label = { Text(stringResource(R.string.label_authentication)) },
                     readOnly = true,
                     enabled = state.isReady && !state.isBusy,
                 )
@@ -165,12 +166,12 @@ fun ServerEditorScreen(
                 ) {
                     val selectedProxy = state.proxies.singleOrNull { it.id == state.proxyId }
                     OutlinedTextField(
-                        value = selectedProxy?.name ?: "直连",
+                        value = selectedProxy?.name ?: appText(R.string.label_direct),
                         onValueChange = {},
                         modifier = Modifier
                             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth(),
-                        label = { Text("代理") },
+                        label = { Text(stringResource(R.string.label_proxy)) },
                         readOnly = true,
                         enabled = state.isReady && !state.isBusy,
                     )
@@ -179,7 +180,7 @@ fun ServerEditorScreen(
                         onDismissRequest = { proxyMenuExpanded = false },
                     ) {
                         DropdownMenuItem(
-                            text = { Text("直连") },
+                            text = { Text(stringResource(R.string.label_direct)) },
                             onClick = {
                                 viewModel.updateProxy(null)
                                 proxyMenuExpanded = false
@@ -201,11 +202,11 @@ fun ServerEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isBusy,
                 ) {
-                    Text("管理代理")
+                    Text(stringResource(R.string.label_manage_proxies))
                 }
                 if (state.endpoint.startsWith("ws://")) {
                     Text(
-                        "ws:// 不提供端到端传输加密，仅应连接可信网络；HTTP/SOCKS 代理能够读取通信内容",
+                        appText(R.string.label_ws_is_unencrypted_use_only_on_trusted_networks_http),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -222,10 +223,10 @@ fun ServerEditorScreen(
                                 strokeWidth = 2.dp,
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text("正在测试连接")
+                            Text(stringResource(R.string.label_testing_connection))
                         }
                     } else {
-                        Text("测试连接")
+                        Text(stringResource(R.string.label_test_connection))
                     }
                 }
                 Button(
@@ -241,10 +242,10 @@ fun ServerEditorScreen(
                                 strokeWidth = 2.dp,
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text("正在保存")
+                            Text(stringResource(R.string.label_saving))
                         }
                     } else {
-                        Text(if (state.isEditing) "更新" else "保存")
+                        Text(if (state.isEditing) appText(R.string.label_update) else appText(R.string.label_save))
                     }
                 }
             }

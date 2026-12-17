@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +46,7 @@ internal fun SubAgentsPanel(
     var expanded by remember { mutableStateOf(false) }
     ComposerAccessoryPanel(
         title = if (!connected || stale) {
-            "子 Agent · 状态待同步" + if (error != null) " · 同步失败" else ""
+            appText(R.string.label_subagent_sync_pending) + if (error != null) appText(R.string.label_sync_failed) else ""
         } else {
             subAgentsPanelSummary(visibleAgents, error != null)
         },
@@ -51,9 +55,9 @@ internal fun SubAgentsPanel(
         onExpandedChange = { expanded = it },
     ) {
         if (!connected) {
-            Text("连接后可更新状态并打开子会话", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.label_connect_to_refresh_and_open_the_subthread), style = MaterialTheme.typography.bodySmall)
         } else if (stale) {
-            Text("状态待同步，显示最后收到的数据", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.label_sync_pending_showing_last_known_status), style = MaterialTheme.typography.bodySmall)
         }
         visibleAgents.forEach { agent ->
             SubAgentRow(
@@ -66,7 +70,7 @@ internal fun SubAgentsPanel(
             Column {
                 ExpandableErrorDetails(it)
                 TextButton(onClick = onRetry, enabled = connected) {
-                    Text("重试")
+                    Text(stringResource(R.string.label_retry))
                 }
             }
         }
@@ -122,7 +126,7 @@ private fun SubAgentRow(
             )
             Icon(
                 Icons.Rounded.ChevronRight,
-                contentDescription = "打开子会话",
+                contentDescription = stringResource(R.string.label_open_subthread),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -135,21 +139,21 @@ internal fun visibleSubAgents(agents: List<SubAgentSummary>): List<SubAgentSumma
     }
 
 internal fun subAgentsPanelSummary(agents: List<SubAgentSummary>, hasError: Boolean): String = buildList {
-    add("子 Agent")
-    if (hasError) add("状态同步失败")
+    add(appText(R.string.label_subagent_alt))
+    if (hasError) add(appText(R.string.label_status_sync_failed))
     SubAgentRuntimeStatus.entries.forEach { status ->
         val count = agents.count { it.status == status }
-        if (count > 0) add("$count 个${status.label()}")
+        if (count > 0) add(appText(R.string.format_duration, count, status.label()))
     }
 }.joinToString(" · ")
 
 private fun SubAgentRuntimeStatus.label(): String = when (this) {
-    SubAgentRuntimeStatus.WAITING_APPROVAL -> "等待审批"
-    SubAgentRuntimeStatus.WAITING_INPUT -> "等待输入"
-    SubAgentRuntimeStatus.ERRORED -> "出错"
-    SubAgentRuntimeStatus.RUNNING -> "运行中"
-    SubAgentRuntimeStatus.IDLE -> "空闲"
-    SubAgentRuntimeStatus.COMPLETED -> "已完成"
-    SubAgentRuntimeStatus.INTERRUPTED -> "已中断"
-    SubAgentRuntimeStatus.NOT_LOADED -> "未加载"
+    SubAgentRuntimeStatus.WAITING_APPROVAL -> appText(R.string.label_awaiting_approval)
+    SubAgentRuntimeStatus.WAITING_INPUT -> appText(R.string.label_awaiting_input)
+    SubAgentRuntimeStatus.ERRORED -> appText(R.string.label_error_alt)
+    SubAgentRuntimeStatus.RUNNING -> appText(R.string.label_running)
+    SubAgentRuntimeStatus.IDLE -> appText(R.string.label_idle)
+    SubAgentRuntimeStatus.COMPLETED -> appText(R.string.label_completed)
+    SubAgentRuntimeStatus.INTERRUPTED -> appText(R.string.label_interrupted)
+    SubAgentRuntimeStatus.NOT_LOADED -> appText(R.string.label_not_loaded)
 }

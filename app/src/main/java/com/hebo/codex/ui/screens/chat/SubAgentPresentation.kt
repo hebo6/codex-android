@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,31 +26,31 @@ import com.hebo.codex.domain.SubAgentActivityKind
 import com.hebo.codex.domain.targetThreadIds
 
 internal fun AgentTool.title(): String = when (this) {
-    AgentTool.SPAWN -> "创建子代理"
-    AgentTool.SEND_INPUT, AgentTool.SEND_MESSAGE -> "向子代理发送消息"
-    AgentTool.RESUME -> "恢复子代理"
-    AgentTool.WAIT -> "等待子代理"
-    AgentTool.CLOSE -> "关闭子代理"
-    AgentTool.FOLLOWUP_TASK -> "分配后续任务"
-    AgentTool.INTERRUPT -> "中断子代理"
-    AgentTool.LIST -> "查看子代理"
+    AgentTool.SPAWN -> appText(R.string.label_create_subagent)
+    AgentTool.SEND_INPUT, AgentTool.SEND_MESSAGE -> appText(R.string.label_message_subagent)
+    AgentTool.RESUME -> appText(R.string.label_resume_subagent)
+    AgentTool.WAIT -> appText(R.string.label_wait_for_subagent)
+    AgentTool.CLOSE -> appText(R.string.label_close_subagent)
+    AgentTool.FOLLOWUP_TASK -> appText(R.string.label_assign_follow_up)
+    AgentTool.INTERRUPT -> appText(R.string.label_interrupt_subagent)
+    AgentTool.LIST -> appText(R.string.label_view_subagent)
 }
 
 internal fun SubAgentActivityKind.title(): String = when (this) {
-    SubAgentActivityKind.STARTED -> "子代理已启动"
-    SubAgentActivityKind.INTERACTED -> "子代理已交互"
-    SubAgentActivityKind.INTERRUPTED -> "子代理已中断"
-    SubAgentActivityKind.COMPLETED -> "子代理已完成"
+    SubAgentActivityKind.STARTED -> appText(R.string.label_subagent_started)
+    SubAgentActivityKind.INTERACTED -> appText(R.string.label_subagent_responded)
+    SubAgentActivityKind.INTERRUPTED -> appText(R.string.label_subagent_interrupted)
+    SubAgentActivityKind.COMPLETED -> appText(R.string.label_subagent_finished)
 }
 
 internal fun AgentStatus.label(): String = when (this) {
-    AgentStatus.PENDING_INIT -> "准备中"
-    AgentStatus.RUNNING -> "运行中"
-    AgentStatus.INTERRUPTED -> "已中断"
-    AgentStatus.COMPLETED -> "已完成"
-    AgentStatus.ERRORED -> "出错"
-    AgentStatus.SHUTDOWN -> "已关闭"
-    AgentStatus.NOT_FOUND -> "未找到"
+    AgentStatus.PENDING_INIT -> appText(R.string.label_preparing)
+    AgentStatus.RUNNING -> appText(R.string.label_running)
+    AgentStatus.INTERRUPTED -> appText(R.string.label_interrupted)
+    AgentStatus.COMPLETED -> appText(R.string.label_completed)
+    AgentStatus.ERRORED -> appText(R.string.label_error_alt)
+    AgentStatus.SHUTDOWN -> appText(R.string.label_closed)
+    AgentStatus.NOT_FOUND -> appText(R.string.label_not_found)
 }
 
 @Composable
@@ -59,7 +63,7 @@ internal fun AgentCollaborationDetails(
 ) {
     item.prompt?.takeIf(String::isNotBlank)?.let { prompt ->
         Text(
-            if (item.tool == AgentTool.SPAWN || item.tool == AgentTool.FOLLOWUP_TASK) "任务" else "消息",
+            if (item.tool == AgentTool.SPAWN || item.tool == AgentTool.FOLLOWUP_TASK) appText(R.string.label_task) else appText(R.string.label_message),
             style = MaterialTheme.typography.labelLarge,
         )
         SelectionContainer {
@@ -77,7 +81,7 @@ internal fun AgentCollaborationDetails(
     item.targetThreadIds.forEach { threadId ->
         AgentTargetCard(
             threadId = threadId,
-            label = "子代理 · ${threadId.takeLast(8)}",
+            label = appText(R.string.format_subagent, threadId.takeLast(8)),
             agentState = item.agentsStates[threadId],
             cwd = cwd,
             onOpenRemoteFile = onOpenRemoteFile,
@@ -94,7 +98,7 @@ internal fun SubAgentActivityDetails(
 ) {
     Text(item.agentPath, style = MaterialTheme.typography.bodyMedium)
     TextButton(onClick = { onOpenConversation(item.agentThreadId) }) {
-        Text("打开子会话")
+        Text(stringResource(R.string.label_open_subthread))
     }
 }
 
@@ -117,11 +121,11 @@ private fun AgentTargetCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 TextButton(onClick = { onOpenConversation(threadId) }) {
-                    Text("打开子会话")
+                    Text(stringResource(R.string.label_open_subthread))
                 }
             }
             Text(
-                text = agentState?.let { "记录状态：${it.status.label()}" } ?: "尚未报告状态",
+                text = agentState?.let { appText(R.string.format_recorded_status, it.status.label()) } ?: appText(R.string.label_no_status_reported),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (agentState?.status == AgentStatus.ERRORED) {
                     MaterialTheme.colorScheme.error

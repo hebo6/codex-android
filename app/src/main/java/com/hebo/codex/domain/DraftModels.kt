@@ -1,5 +1,8 @@
 package com.hebo.codex.domain
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import java.util.UUID
 
 sealed interface DraftTarget {
@@ -82,7 +85,7 @@ fun ConversationDraft.toSummary(): DraftSummary {
         key = key,
         preview = draftPreview(message, attachmentCount),
         contextTitle = when (this) {
-            is ConversationDraft.NewTask -> "新建任务"
+            is ConversationDraft.NewTask -> appText(R.string.label_new_task)
             is ConversationDraft.Thread -> threadTitle
         },
         cwd = cwd,
@@ -100,6 +103,6 @@ internal fun draftPreview(message: String, attachmentCount: Int): String =
         .firstOrNull(String::isNotEmpty)
         ?: when (attachmentCount) {
             0 -> ""
-            1 -> "1 个附件"
-            else -> "$attachmentCount 个附件"
+            1 -> appText(R.string.label_1_attachment)
+            else -> appText(R.string.format_attachments, attachmentCount)
         }

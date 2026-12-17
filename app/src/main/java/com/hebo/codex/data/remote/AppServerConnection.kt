@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.BuildConfig
 import com.hebo.codex.domain.ConnectionStatus
 import com.hebo.codex.util.toUserFacingError
@@ -88,7 +91,7 @@ class AppServerConnection internal constructor(
     val status: StateFlow<ConnectionStatus> = mutableStatus.asStateFlow()
 
     suspend fun connect() {
-        check(started.compareAndSet(false, true)) { "连接对象只能启动一次" }
+        check(started.compareAndSet(false, true)) { appText(R.string.label_connection_can_only_start_once) }
         mutableStatus.value = ConnectionStatus.Connecting
         diagnostics.setPhase("websocket")
         try {
@@ -96,7 +99,7 @@ class AppServerConnection internal constructor(
             webSocket.start()
             withTimeout(connectTimeoutMillis) { ready.await() }
         } catch (error: TimeoutCancellationException) {
-            val connectionError = ConnectionException("连接超时", error)
+            val connectionError = ConnectionException(appText(R.string.label_connection_timed_out_alt), error)
             failConnection(connectionError, "connect_timeout", "timeout_ms=$connectTimeoutMillis")
             throw connectionError
         } catch (error: CancellationException) {
@@ -159,7 +162,7 @@ class AppServerConnection internal constructor(
 
     private fun terminate(abort: Boolean) {
         if (!closed.compareAndSet(false, true)) return
-        val error = ProtocolException("连接已关闭")
+        val error = ProtocolException(appText(R.string.label_connection_closed))
         if (::webSocket.isInitialized) {
             if (abort) {
                 webSocket.cancel()
@@ -194,7 +197,7 @@ class AppServerConnection internal constructor(
                 )
             },
         )
-        if (result !is JsonObject) throw ProtocolException("initialize 响应不是对象")
+        if (result !is JsonObject) throw ProtocolException(appText(R.string.label_invalid_initialize_response))
         result.requiredString("userAgent")
         result.requiredString("codexHome")
         result.requiredString("platformFamily")
@@ -238,7 +241,7 @@ class AppServerConnection internal constructor(
                             rateLimitKey = "request_timeout:$method",
                         )
                     }
-                    throw SocketTimeoutException("请求超时：$method")
+                    throw SocketTimeoutException(appText(R.string.format_request_timed_out, method))
                 }
         } finally {
             synchronized(pendingRequestsLock) {
@@ -259,9 +262,9 @@ class AppServerConnection internal constructor(
     }
 
     private fun send(message: JsonObject) {
-        check(::webSocket.isInitialized) { "WebSocket 尚未建立" }
+        check(::webSocket.isInitialized) { appText(R.string.label_websocket_not_connected) }
         if (!webSocket.send(json.encodeToString(JsonObject.serializer(), message))) {
-            val error = ConnectionException("WebSocket 发送失败")
+            val error = ConnectionException(appText(R.string.label_websocket_send_failed))
             failConnection(error, "send_failed")
             throw error
         }
@@ -271,7 +274,7 @@ class AppServerConnection internal constructor(
         val message = try {
             json.parseToJsonElement(text).jsonObject
         } catch (error: Exception) {
-            failConnection(ProtocolException("服务端发送了无效 JSON-RPC 消息", error), "invalid_json")
+            failConnection(ProtocolException(appText(R.string.label_invalid_json_rpc_message), error), "invalid_json")
             return
         }
 
@@ -288,7 +291,7 @@ class AppServerConnection internal constructor(
             val delivery = eventChannel.trySend(event)
             if (delivery.isFailure) {
                 failConnection(
-                    ProtocolException("服务端事件队列已满"),
+                    ProtocolException(appText(R.string.label_event_queue_full)),
                     if (delivery.isClosed) "event_queue_closed" else "event_queue_full",
                     "event_queue_capacity=$EVENT_QUEUE_CAPACITY",
                 )
@@ -298,7 +301,7 @@ class AppServerConnection internal constructor(
 
         val responseId = id?.longOrNull
         if (responseId == null) {
-            failConnection(ProtocolException("JSON-RPC 响应缺少整数 id"), "invalid_response_id")
+            failConnection(ProtocolException(appText(R.string.label_missing_integer_json_rpc_id)), "invalid_response_id")
             return
         }
         val pending = pendingRequests[responseId]?.response ?: return
@@ -307,7 +310,7 @@ class AppServerConnection internal constructor(
             pending.completeExceptionally(
                 RpcException(
                     code = error["code"]?.jsonPrimitive?.int ?: -1,
-                    message = error["message"]?.jsonPrimitive?.content ?: "未知服务端错误",
+                    message = error["message"]?.jsonPrimitive?.content ?: appText(R.string.label_unknown_server_error),
                     data = error["data"],
                 ),
             )
@@ -320,7 +323,7 @@ class AppServerConnection internal constructor(
         if (closed.get()) return
         if (!failed.compareAndSet(false, true)) return
         diagnostics.failure(reason, error, fields)
-        mutableStatus.value = ConnectionStatus.Failed(error.toUserFacingError("连接服务器失败"))
+        mutableStatus.value = ConnectionStatus.Failed(error.toUserFacingError(appText(R.string.label_server_connection_failed)))
         if (!ready.isCompleted) ready.completeExceptionally(error)
         failPending(error)
         eventChannel.close()
@@ -355,12 +358,12 @@ class AppServerConnection internal constructor(
         }
 
         override fun onBinaryMessage(webSocket: AppServerWebSocket) {
-            failConnection(ProtocolException("服务端发送了不受支持的二进制消息"), "binary_message")
+            failConnection(ProtocolException(appText(R.string.label_unsupported_binary_message)), "binary_message")
         }
 
         override fun onClosed(webSocket: AppServerWebSocket, code: Int, reason: String) {
             if (!closed.get()) diagnostics.failure("websocket_closed", fields = "close_code=$code")
-            val error = ConnectionException("连接已关闭：$reason")
+            val error = ConnectionException(appText(R.string.format_connection_closed, reason))
             if (mutableStatus.value !is ConnectionStatus.Failed) {
                 mutableStatus.value = ConnectionStatus.Disconnected
             }
@@ -371,7 +374,7 @@ class AppServerConnection internal constructor(
 
         override fun onFailure(webSocket: AppServerWebSocket, error: Throwable, statusCode: Int?) {
             if (closed.get()) return
-            val message = statusCode?.let { "HTTP $it" } ?: error.message ?: "WebSocket 连接失败"
+            val message = statusCode?.let { "HTTP $it" } ?: error.message ?: appText(R.string.label_websocket_connection_failed)
             failConnection(
                 ConnectionException(message, error, rejected = statusCode != null),
                 "websocket_failed",

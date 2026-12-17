@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.content.ContentResolver
 import android.util.Log
 import androidx.core.net.toUri
@@ -39,7 +42,7 @@ class AppServerClientFactory(
     }
 
     private fun readPrivateKey(uri: String): ByteArray {
-        val input = contentResolver.openInputStream(uri.toUri()) ?: error("无法打开 SSH 私钥")
+        val input = contentResolver.openInputStream(uri.toUri()) ?: error(appText(R.string.label_cannot_open_ssh_key))
         return input.use { stream ->
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(8 * 1024)
@@ -48,7 +51,7 @@ class AppServerClientFactory(
                 val count = stream.read(buffer)
                 if (count < 0) break
                 total += count
-                require(total <= MAX_PRIVATE_KEY_BYTES) { "SSH 私钥不能超过 1 MiB" }
+                require(total <= MAX_PRIVATE_KEY_BYTES) { appText(R.string.label_ssh_key_exceeds_1_mib) }
                 output.write(buffer, 0, count)
             }
             output.toByteArray()

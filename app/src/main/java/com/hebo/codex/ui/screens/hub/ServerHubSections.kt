@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,9 +96,9 @@ fun HubDataContent(
                 onLogout = {
                     onConfirmation(
                         ConfirmationRequest(
-                            title = "退出 Codex 账号",
-                            message = "确定要在当前服务器上退出登录吗",
-                            confirmLabel = "退出登录",
+                            title = appText(R.string.label_sign_out_of_codex),
+                            message = appText(R.string.label_sign_out_on_this_server),
+                            confirmLabel = appText(R.string.label_sign_out),
                             onConfirm = viewModel::logout,
                         ),
                     )
@@ -209,9 +213,9 @@ private fun ModelsContent(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("模型能力", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.label_model_capabilities), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "模型选择应在创建任务时完成，此处只展示服务器提供的能力",
+                    appText(R.string.label_choose_a_model_when_creating_a_task_this_page),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedButton(onClick = onCapabilities, enabled = !capabilitiesLoading) {
@@ -219,12 +223,12 @@ private fun ModelsContent(
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text("查看提供方技术详情")
+                    Text(stringResource(R.string.label_provider_details))
                 }
             }
         }
         if (models.isEmpty()) {
-            item("models-empty") { EmptyState("服务器没有返回可用模型") }
+            item("models-empty") { EmptyState(appText(R.string.label_no_available_models_returned)) }
         } else {
             items(models, key = ModelOption::id) { model ->
                 ListItem(
@@ -233,9 +237,9 @@ private fun ModelsContent(
                             Text(model.model, style = MaterialTheme.typography.labelMedium)
                             Text(model.description, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             Text(
-                                "推理 ${model.reasoningEfforts.joinToString { it.label }}" +
+                                appText(R.string.format_reasoning, model.reasoningEfforts.joinToString { it.label }) +
                                     if (model.serviceTiers.isEmpty()) "" else
-                                        " · 服务层级 ${model.serviceTiers.joinToString { it.label }}",
+                                        appText(R.string.format_service_tiers, model.serviceTiers.joinToString { it.label }),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -244,10 +248,10 @@ private fun ModelsContent(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(model.displayName, modifier = Modifier.weight(1f))
-                        if (model.isDefault) StatusBadge("默认", StatusTone.POSITIVE)
+                        if (model.isDefault) StatusBadge(appText(R.string.label_default), StatusTone.POSITIVE)
                         if (model.hidden) {
                             Spacer(Modifier.width(6.dp))
-                            StatusBadge("隐藏", StatusTone.NEUTRAL)
+                            StatusBadge(appText(R.string.label_hidden), StatusTone.NEUTRAL)
                         }
                     }
                 }
@@ -266,7 +270,7 @@ private fun PermissionContent(
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(vertical = 8.dp)) {
         warnings(catalog.warnings)
         if (catalog.entries.isEmpty()) {
-            item("permissions-empty") { EmptyState("没有可用的权限策略") }
+            item("permissions-empty") { EmptyState(appText(R.string.label_no_permission_policies_available)) }
         }
         items(catalog.entries, key = FeatureEntry::id) { entry ->
             val allowed = entry.enabled
@@ -279,9 +283,9 @@ private fun PermissionContent(
                 trailingContent = {
                     StatusBadge(
                         label = when (allowed) {
-                            true -> "允许"
-                            false -> "受限"
-                            null -> "未知"
+                            true -> appText(R.string.label_allowed)
+                            false -> appText(R.string.label_restricted)
+                            null -> appText(R.string.label_unknown)
                         },
                         tone = when (allowed) {
                             true -> StatusTone.POSITIVE
@@ -323,13 +327,13 @@ private fun SkillsContent(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CatalogSearchField(query = query, onQueryChange = { query = it }, label = "搜索 Skills")
+                CatalogSearchField(query = query, onQueryChange = { query = it }, label = appText(R.string.label_search_skills))
                 if (scopes.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                         FilterChip(
                             selected = selectedScope == null,
                             onClick = { selectedScope = null },
-                            label = { Text("全部") },
+                            label = { Text(stringResource(R.string.label_all)) },
                         )
                         scopes.forEach { scope ->
                             Spacer(Modifier.width(8.dp))
@@ -346,7 +350,7 @@ private fun SkillsContent(
         warnings(catalog.warnings)
         if (filtered.isEmpty()) {
             item("skills-empty") {
-                EmptyState(if (query.isBlank()) "当前作用域没有 Skills" else "没有匹配的 Skills")
+                EmptyState(if (query.isBlank()) appText(R.string.label_no_skills_in_this_scope) else appText(R.string.label_no_matching_skills))
             }
         }
         items(filtered, key = FeatureEntry::id) { entry ->
@@ -397,7 +401,7 @@ private fun HooksContent(
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(vertical = 8.dp)) {
         warnings(catalog.warnings)
         if (catalog.entries.isEmpty()) {
-            item("hooks-empty") { EmptyState("当前作用域没有 Hooks") }
+            item("hooks-empty") { EmptyState(appText(R.string.label_no_hooks_in_this_scope)) }
         }
         items(catalog.entries, key = FeatureEntry::id) { entry ->
             val trust = entry.metadata["trust"].orEmpty()
@@ -420,7 +424,7 @@ private fun HooksContent(
                 leadingContent = { Icon(Icons.Rounded.Webhook, contentDescription = null) },
                 trailingContent = {
                     StatusBadge(
-                        if (entry.enabled == false) "停用" else "启用",
+                        if (entry.enabled == false) appText(R.string.label_disable) else appText(R.string.label_enable),
                         if (entry.enabled == false) StatusTone.NEUTRAL else StatusTone.POSITIVE,
                     )
                 },
@@ -448,12 +452,12 @@ private fun AppsContent(
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(vertical = 8.dp)) {
         item("apps-search") {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                CatalogSearchField(query = query, onQueryChange = { query = it }, label = "搜索 Apps")
+                CatalogSearchField(query = query, onQueryChange = { query = it }, label = appText(R.string.label_search_apps))
             }
         }
         warnings(catalog.warnings)
         if (filtered.isEmpty()) {
-            item("apps-empty") { EmptyState(if (query.isBlank()) "当前没有可用 Apps" else "没有匹配的 Apps") }
+            item("apps-empty") { EmptyState(if (query.isBlank()) appText(R.string.label_no_apps_available) else appText(R.string.label_no_matching_apps)) }
         }
         items(filtered, key = FeatureEntry::id) { entry ->
             val accessible = entry.metadata["accessible"] == "true"
@@ -465,7 +469,7 @@ private fun AppsContent(
                     Column {
                         Text(entry.description, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
-                            if (accessible) "已授权访问" else "需要安装或授权",
+                            if (accessible) appText(R.string.label_authorized) else appText(R.string.label_installation_or_authorization_required),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -476,7 +480,7 @@ private fun AppsContent(
                         pending -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                         !accessible && entry.metadata["installUrl"].orEmpty().isNotBlank() -> {
                             IconButton(onClick = { onOpenUrl(entry.metadata.getValue("installUrl")) }) {
-                                Icon(Icons.AutoMirrored.Rounded.Launch, contentDescription = "安装或授权 ${entry.title}")
+                                Icon(Icons.AutoMirrored.Rounded.Launch, contentDescription = stringResource(R.string.format_install_or_authorize, entry.title))
                             }
                         }
 
@@ -520,7 +524,7 @@ fun CatalogSearchField(
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "清除搜索")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.label_clear_search))
                 }
             }
         },
@@ -552,9 +556,9 @@ fun WarningsPanel(warnings: List<String>) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.ErrorOutline, contentDescription = null)
                 Spacer(Modifier.width(10.dp))
-                Text("${warnings.size} 个加载提醒", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.format_load_warnings, warnings.size), modifier = Modifier.weight(1f))
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "收起" else "查看")
+                    Text(if (expanded) appText(R.string.label_collapse) else appText(R.string.label_view))
                 }
             }
             if (expanded) {

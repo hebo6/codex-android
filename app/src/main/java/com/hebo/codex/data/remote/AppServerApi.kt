@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import com.hebo.codex.domain.ReviewDelivery
 import com.hebo.codex.domain.ReviewTarget
 import com.hebo.codex.domain.RemoteFileMetadata
@@ -130,7 +133,7 @@ class AppServerApi(
             options.sandboxMode?.let { put("sandbox", it.wireValue) }
             options.configJson?.takeIf(String::isNotBlank)?.let {
                 val config = Json.parseToJsonElement(it) as? JsonObject
-                    ?: throw IllegalArgumentException("线程配置必须是 JSON 对象")
+                    ?: throw IllegalArgumentException(appText(R.string.label_thread_configuration_must_be_a_json_object))
                 put("config", config)
             }
             options.baseInstructions?.takeIf(String::isNotBlank)?.let { put("baseInstructions", it) }
@@ -274,7 +277,7 @@ class AppServerApi(
             val submission = response.requiredObject("queuedSubmission")
             submission.requiredString("id")
             if (submission.requiredString("clientUserMessageId") != clientUserMessageId) {
-                throw ProtocolException("排队确认与提交的消息不一致")
+                throw ProtocolException(appText(R.string.label_queue_confirmation_does_not_match_the_message))
             }
             submission.requiredArray("input").forEach { userInputPart(it.jsonObject) }
         }
@@ -339,13 +342,13 @@ class AppServerApi(
         val encoded = readFileBase64(path)
         if (encoded.length > MAX_REMOTE_PREVIEW_BASE64_LENGTH) {
             throw ProtocolException(
-                "文件超过 $MAX_REMOTE_PREVIEW_MEBIBYTES MiB 内置预览限制，仍可保存或使用其他应用打开",
+                appText(R.string.format_preview_limit_is_mib_save_the_file_or, MAX_REMOTE_PREVIEW_MEBIBYTES),
             )
         }
         return try {
             Base64.getDecoder().decode(encoded)
         } catch (error: IllegalArgumentException) {
-            throw ProtocolException("fs/readFile 返回了无效的 Base64 内容", error)
+            throw ProtocolException(appText(R.string.label_invalid_base64_from_fs_readfile), error)
         }
     }
 
@@ -353,7 +356,7 @@ class AppServerApi(
         val encoded = readFileBase64(path)
         if (encoded.length > MAX_REMOTE_DOWNLOAD_BASE64_LENGTH) {
             throw ProtocolException(
-                "文件超过客户端 $MAX_REMOTE_DOWNLOAD_MEBIBYTES MiB 保存/打开限制",
+                appText(R.string.format_file_exceeds_the_mib_download_limit, MAX_REMOTE_DOWNLOAD_MEBIBYTES),
             )
         }
         return withContext(Dispatchers.IO) { decodeRemoteFileBase64(encoded, output) }
@@ -468,7 +471,7 @@ internal fun decodeRemoteFileBase64(encoded: String, output: OutputStream): Long
             offset = end
         }
     } catch (error: IllegalArgumentException) {
-        throw ProtocolException("fs/readFile 返回了无效的 Base64 内容", error)
+        throw ProtocolException(appText(R.string.label_invalid_base64_from_fs_readfile), error)
     }
     return written
 }

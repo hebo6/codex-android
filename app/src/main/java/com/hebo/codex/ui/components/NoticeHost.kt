@@ -1,5 +1,7 @@
 package com.hebo.codex.ui.components
 
+import com.hebo.codex.appText
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -218,21 +220,21 @@ private fun NoticeSurface(
             ) {
                 Icon(
                     if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.Info,
-                    contentDescription = if (isError) "错误" else null,
+                    contentDescription = if (isError) appText(R.string.label_error) else null,
                     modifier = Modifier.size(20.dp),
                     tint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     message,
                     modifier = Modifier.weight(1f)
-                        .clickable(onClickLabel = "查看完整提示", onClick = onReadMessage)
+                        .clickable(onClickLabel = appText(R.string.label_show_full_message), onClick = onReadMessage)
                         .padding(horizontal = 10.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "关闭提示", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.label_dismiss), modifier = Modifier.size(18.dp))
                 }
             }
             Row(

@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +99,7 @@ fun ServerHubScreen(
         val twoPane = maxWidth >= TwoPaneThreshold
         val selectedSection = state.selectedSection
         val projectScoped = state.cwd != null
-        val rootTitle = if (projectScoped) "项目设置" else "服务器设置"
+        val rootTitle = if (projectScoped) appText(R.string.label_project_settings) else appText(R.string.label_server_settings)
         val showDetailBack = !twoPane && selectedSection != null
 
         BackHandler(enabled = showDetailBack) { viewModel.selectSection(null) }
@@ -126,7 +130,7 @@ fun ServerHubScreen(
                                 onBack
                             },
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.label_back))
                         }
                     },
                     actions = {
@@ -138,7 +142,7 @@ fun ServerHubScreen(
                                 onDialog = { dialog = it },
                             )
                             IconButton(onClick = { viewModel.refresh(section) }) {
-                                Icon(Icons.Rounded.Refresh, contentDescription = "刷新${section.title}")
+                                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.format_refresh, section.title))
                             }
                         }
                         HubOverflowMenu(
@@ -344,7 +348,7 @@ private fun ScopeHeader(state: ServerHubUiState, onReconnect: () -> Unit) {
                 ConnectionIndicator(state.connectionStatus)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "${state.server?.name ?: "服务器"} · ${state.connectionStatus.label()}",
+                    text = "${state.server?.name ?: appText(R.string.label_server)} · ${state.connectionStatus.label()}",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -352,7 +356,7 @@ private fun ScopeHeader(state: ServerHubUiState, onReconnect: () -> Unit) {
                     if (reconnecting) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("重新连接")
+                        Text(stringResource(R.string.label_reconnect_alt))
                     }
                 }
             }
@@ -398,7 +402,7 @@ private fun HubDetailPane(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ExpandableErrorDetails(error, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { viewModel.refresh(section) }) { Text("重试") }
+                            TextButton(onClick = { viewModel.refresh(section) }) { Text(stringResource(R.string.label_retry)) }
                         }
                     }
                 }
@@ -430,9 +434,9 @@ private fun SectionErrorState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("无法加载内容", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.label_could_not_load_content), style = MaterialTheme.typography.titleMedium)
             ExpandableErrorDetails(error)
-            Button(onClick = onRetry) { Text("重试") }
+            Button(onClick = onRetry) { Text(stringResource(R.string.label_retry)) }
         }
     }
 }
@@ -445,11 +449,11 @@ private fun DetailPlaceholder(projectScoped: Boolean, modifier: Modifier = Modif
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = if (projectScoped) "选择一项项目设置" else "选择一项服务器设置",
+                text = if (projectScoped) appText(R.string.label_choose_a_project_setting) else appText(R.string.label_choose_a_server_setting),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "详细内容将在此处显示",
+                text = appText(R.string.label_details_will_appear_here),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -463,10 +467,10 @@ private fun SectionPrimaryAction(
     onDialog: (HubDialog) -> Unit,
 ) {
     val action = when (section) {
-        HubSection.SKILLS -> if (projectScoped) null else "目录" to HubDialog.SkillRoots
-        HubSection.PLUGINS -> if (projectScoped) null else "来源" to HubDialog.AddMarketplace
-        HubSection.MCP -> "重载" to HubDialog.ReloadMcp
-        HubSection.CONFIG -> if (projectScoped) null else "写入" to HubDialog.ConfigValue
+        HubSection.SKILLS -> if (projectScoped) null else appText(R.string.label_directory) to HubDialog.SkillRoots
+        HubSection.PLUGINS -> if (projectScoped) null else appText(R.string.label_source_alt) to HubDialog.AddMarketplace
+        HubSection.MCP -> appText(R.string.label_reload_alt) to HubDialog.ReloadMcp
+        HubSection.CONFIG -> if (projectScoped) null else appText(R.string.label_write) to HubDialog.ConfigValue
         else -> null
     }
     action?.let { (label, dialog) ->
@@ -483,12 +487,12 @@ private fun HubOverflowMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = "更多设置操作")
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.label_more_settings))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (selectedSection == HubSection.PLUGINS && !projectScoped) {
                 DropdownMenuItem(
-                    text = { Text("分享本地插件") },
+                    text = { Text(stringResource(R.string.label_share_local_plugin)) },
                     onClick = {
                         expanded = false
                         onDialog(HubDialog.SharePlugin)
@@ -497,7 +501,7 @@ private fun HubOverflowMenu(
             }
             if (selectedSection == HubSection.CONFIG && !projectScoped) {
                 DropdownMenuItem(
-                    text = { Text("批量写入配置") },
+                    text = { Text(stringResource(R.string.label_batch_edit_configuration)) },
                     onClick = {
                         expanded = false
                         onDialog(HubDialog.ConfigBatch)
@@ -505,7 +509,7 @@ private fun HubOverflowMenu(
                 )
             }
             DropdownMenuItem(
-                text = { Text("提交反馈") },
+                text = { Text(stringResource(R.string.label_send_feedback)) },
                 onClick = {
                     expanded = false
                     onDialog(HubDialog.Feedback)
@@ -516,35 +520,35 @@ private fun HubOverflowMenu(
 }
 
 private fun sectionSummary(section: HubSection, state: HubSectionUiState?): String {
-    if (state?.errorMessage != null && state.data == null) return "加载失败，点按重试"
-    if (state?.isLoading == true && state.data == null) return "正在加载"
+    if (state?.errorMessage != null && state.data == null) return appText(R.string.label_could_not_load_tap_to_retry)
+    if (state?.isLoading == true && state.data == null) return appText(R.string.label_loading)
     return when (val data = state?.data) {
-        is HubData.Models -> "${data.value.size} 个模型"
+        is HubData.Models -> appText(R.string.format_models, data.value.size)
         is HubData.Catalog -> data.value.summary(section)
         is HubData.Account -> when {
             data.value.signedIn && data.value.email != null -> data.value.email
-            data.value.signedIn -> "已登录"
-            else -> "未登录"
+            data.value.signedIn -> appText(R.string.label_signed_in)
+            else -> appText(R.string.label_signed_out)
         }
 
-        is HubData.Configuration -> "已读取生效配置和配置层"
+        is HubData.Configuration -> appText(R.string.label_configuration_and_layers_loaded)
         null -> section.description
     }
 }
 
 private fun FeatureCatalog.summary(section: HubSection): String {
     if (entries.isEmpty()) return when (section) {
-        HubSection.MCP -> "尚未配置 MCP 服务器"
-        HubSection.SKILLS -> "当前作用域没有 Skills"
-        HubSection.PLUGINS -> "尚未发现插件"
-        HubSection.APPS -> "当前没有可用 Apps"
-        HubSection.HOOKS -> "当前作用域没有 Hooks"
-        HubSection.PERMISSIONS -> "没有可用的权限策略"
-        HubSection.SHARED_PLUGINS -> "尚未共享插件"
-        else -> "暂无内容"
+        HubSection.MCP -> appText(R.string.label_no_mcp_servers_configured)
+        HubSection.SKILLS -> appText(R.string.label_no_skills_in_this_scope)
+        HubSection.PLUGINS -> appText(R.string.label_no_plugins_found_alt)
+        HubSection.APPS -> appText(R.string.label_no_apps_available)
+        HubSection.HOOKS -> appText(R.string.label_no_hooks_in_this_scope)
+        HubSection.PERMISSIONS -> appText(R.string.label_no_permission_policies_available)
+        HubSection.SHARED_PLUGINS -> appText(R.string.label_no_shared_plugins)
+        else -> appText(R.string.label_no_content_yet)
     }
-    val warning = if (warnings.isEmpty()) "" else " · ${warnings.size} 个提醒"
-    return "${entries.size} 项$warning"
+    val warning = if (warnings.isEmpty()) "" else appText(R.string.format_warnings, warnings.size)
+    return appText(R.string.format_items, entries.size, warning)
 }
 
 private fun ServerHubUiState.scopeTitle(): String = cwd
@@ -552,12 +556,12 @@ private fun ServerHubUiState.scopeTitle(): String = cwd
     ?.substringAfterLast('/')
     ?.ifBlank { cwd }
     ?: server?.name
-    ?: "服务器"
+    ?: appText(R.string.label_server)
 
 private fun ServerHubUiState.scopeDescription(): String = cwd ?: server?.webSocketUrl.orEmpty()
 
 private fun ServerHubUiState.scopeSummary(): String = if (cwd != null) {
-    "${scopeTitle()} · ${server?.name ?: "服务器"}"
+    "${scopeTitle()} · ${server?.name ?: appText(R.string.label_server)}"
 } else {
-    "${server?.name ?: "服务器"} · ${connectionStatus.label()}"
+    "${server?.name ?: appText(R.string.label_server)} · ${connectionStatus.label()}"
 }

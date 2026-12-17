@@ -1,5 +1,8 @@
 package com.hebo.codex.ui.quickphrases
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -30,29 +33,29 @@ class QuickPhraseViewModel(
     init {
         viewModelScope.launch {
             repository.phrases
-                .catch { error -> showError(error, "无法读取快捷短语") }
+                .catch { error -> showError(error, appText(R.string.label_cannot_read_quick_phrases)) }
                 .collect { phrases -> mutableState.update { it.copy(phrases = phrases) } }
         }
     }
 
     fun add(content: String) {
-        mutate("无法添加快捷短语") { repository.add(content) }
+        mutate(appText(R.string.label_cannot_add_quick_phrase)) { repository.add(content) }
     }
 
     fun update(id: String, content: String) {
-        mutate("无法更新快捷短语") { repository.update(id, content) }
+        mutate(appText(R.string.label_cannot_update_quick_phrase)) { repository.update(id, content) }
     }
 
     fun delete(id: String) {
-        mutate("无法删除快捷短语") { repository.delete(id) }
+        mutate(appText(R.string.label_cannot_delete_quick_phrase)) { repository.delete(id) }
     }
 
     fun moveUp(id: String) {
-        mutate("无法移动快捷短语") { repository.move(id, -1) }
+        mutate(appText(R.string.label_cannot_move_quick_phrase)) { repository.move(id, -1) }
     }
 
     fun moveDown(id: String) {
-        mutate("无法移动快捷短语") { repository.move(id, 1) }
+        mutate(appText(R.string.label_cannot_move_quick_phrase)) { repository.move(id, 1) }
     }
 
     fun clearError() {

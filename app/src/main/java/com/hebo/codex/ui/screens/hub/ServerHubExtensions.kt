@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.screens.hub
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,11 +63,13 @@ import com.hebo.codex.domain.FeatureKind
 import com.hebo.codex.ui.components.ExpandableErrorDetails
 import com.hebo.codex.ui.mcpAuthStatusLabel
 
-private enum class PluginTab(val label: String) {
-    BROWSE("浏览"),
-    INSTALLED("已安装"),
-    SOURCES("来源"),
-    SHARED("共享"),
+private enum class PluginTab(private val labelRes: Int) {
+    BROWSE(R.string.label_browse),
+    INSTALLED(R.string.label_installed),
+    SOURCES(R.string.label_source_alt),
+    SHARED(R.string.label_shared);
+
+    val label: String get() = appText(labelRes)
 }
 
 @Composable
@@ -118,7 +124,7 @@ fun PluginsContent(
                 ) {
                     item("plugin-search") {
                         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            CatalogSearchField(query, { query = it }, "搜索 Plugins")
+                            CatalogSearchField(query, { query = it }, appText(R.string.label_search_plugins))
                         }
                     }
                     warnings(catalog.warnings)
@@ -126,9 +132,9 @@ fun PluginsContent(
                         item("plugin-empty") {
                             EmptyState(
                                 when {
-                                    query.isNotBlank() -> "没有匹配的 Plugins"
-                                    selectedTab == PluginTab.INSTALLED -> "尚未安装 Plugins"
-                                    else -> "尚未发现 Plugins"
+                                    query.isNotBlank() -> appText(R.string.label_no_matching_plugins)
+                                    selectedTab == PluginTab.INSTALLED -> appText(R.string.label_no_installed_plugins)
+                                    else -> appText(R.string.label_no_plugins_found)
                                 },
                             )
                         }
@@ -154,7 +160,7 @@ fun PluginsContent(
                     contentPadding = PaddingValues(vertical = 8.dp),
                 ) {
                     warnings(catalog.warnings)
-                    if (sources.isEmpty()) item("source-empty") { EmptyState("尚未添加插件来源") }
+                    if (sources.isEmpty()) item("source-empty") { EmptyState(appText(R.string.label_no_plugin_sources_yet)) }
                     items(sources, key = FeatureEntry::id) { entry ->
                         MarketplaceRow(
                             entry = entry,
@@ -182,12 +188,12 @@ fun PluginsContent(
 
                 sharedState?.errorMessage != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("无法加载共享插件")
+                        Text(stringResource(R.string.label_cannot_load_shared_plugins))
                         ExpandableErrorDetails(
                             sharedState.errorMessage,
                             modifier = Modifier.padding(12.dp),
                         )
-                        TextButton(onClick = onRefreshShared) { Text("重试") }
+                        TextButton(onClick = onRefreshShared) { Text(stringResource(R.string.label_retry)) }
                     }
                 }
 
@@ -218,7 +224,7 @@ private fun PluginRow(
                 if (entry.description.isNotBlank()) {
                     Text(entry.description, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                entry.parentId?.let { Text("来源：$it", style = MaterialTheme.typography.labelSmall) }
+                entry.parentId?.let { Text(stringResource(R.string.format_source, it), style = MaterialTheme.typography.labelSmall) }
             }
         },
         leadingContent = { Icon(Icons.Rounded.Extension, contentDescription = null) },
@@ -243,9 +249,9 @@ private fun PluginRow(
                     onUninstall = {
                         onConfirmation(
                             ConfirmationRequest(
-                                title = "卸载 ${entry.title}",
-                                message = "卸载后，新任务将无法使用此插件包含的 Skills 和工具",
-                                confirmLabel = "卸载",
+                                title = appText(R.string.format_uninstall, entry.title),
+                                message = appText(R.string.label_new_tasks_will_lose_access_to_the_skills_and),
+                                confirmLabel = appText(R.string.label_uninstall),
                                 onConfirm = {
                                     onExecute(
                                         FeatureAction.UninstallPlugin(entry.id),
@@ -271,14 +277,14 @@ private fun PluginRow(
                         )
                     },
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "安装 ${entry.title}")
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.format_install, entry.title))
                 }
             }
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(entry.title, modifier = Modifier.weight(1f))
-            if (entry.installed == true) StatusBadge("已安装", StatusTone.POSITIVE)
+            if (entry.installed == true) StatusBadge(appText(R.string.label_installed), StatusTone.POSITIVE)
         }
     }
 }
@@ -293,11 +299,11 @@ private fun PluginActionsMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = "${entry.title} 操作")
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.format_actions_for, entry.title))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text("读取插件定义") },
+                text = { Text(stringResource(R.string.label_read_plugin_definition)) },
                 onClick = {
                     expanded = false
                     onRead()
@@ -305,7 +311,7 @@ private fun PluginActionsMenu(
             )
             onReadSkill?.let { action ->
                 DropdownMenuItem(
-                    text = { Text("读取 Skill") },
+                    text = { Text(stringResource(R.string.label_read_skill)) },
                     onClick = {
                         expanded = false
                         action()
@@ -313,7 +319,7 @@ private fun PluginActionsMenu(
                 )
             }
             DropdownMenuItem(
-                text = { Text("卸载") },
+                text = { Text(stringResource(R.string.label_uninstall)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                 onClick = {
                     expanded = false
@@ -339,7 +345,7 @@ private fun MarketplaceRow(
     ListItem(
         onClick = { onDetails(FeatureDetails(entry)) },
         supportingContent = {
-            Text(entry.description.ifBlank { "插件目录来源" }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(entry.description.ifBlank { appText(R.string.label_plugin_catalog_source) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
         leadingContent = { Icon(Icons.Rounded.Source, contentDescription = null) },
         trailingContent = {
@@ -348,11 +354,11 @@ private fun MarketplaceRow(
             } else {
                 Box {
                     IconButton(onClick = { expanded = true }) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "${entry.title} 来源操作")
+                        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.format_source_actions_for, entry.title))
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         DropdownMenuItem(
-                            text = { Text("检查并升级") },
+                            text = { Text(stringResource(R.string.label_check_for_updates)) },
                             onClick = {
                                 expanded = false
                                 onExecute(
@@ -364,15 +370,15 @@ private fun MarketplaceRow(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("移除来源") },
+                            text = { Text(stringResource(R.string.label_remove_source)) },
                             leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                             onClick = {
                                 expanded = false
                                 onConfirmation(
                                     ConfirmationRequest(
-                                        title = "移除 ${entry.title}",
-                                        message = "该来源中的插件将不再出现在插件目录中",
-                                        confirmLabel = "移除",
+                                        title = appText(R.string.format_remove, entry.title),
+                                        message = appText(R.string.label_plugins_from_this_source_will_disappear_from_the_catalog),
+                                        confirmLabel = appText(R.string.label_remove),
                                         onConfirm = {
                                             onExecute(
                                                 FeatureAction.RemoveMarketplace(entry.id),
@@ -407,7 +413,7 @@ fun SharedPluginsContent(
 ) {
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(vertical = 8.dp)) {
         warnings(catalog.warnings)
-        if (catalog.entries.isEmpty()) item("shared-empty") { EmptyState("尚未共享插件") }
+        if (catalog.entries.isEmpty()) item("shared-empty") { EmptyState(appText(R.string.label_no_shared_plugins)) }
         items(catalog.entries, key = FeatureEntry::id) { entry ->
             val checkoutKey = "shared:checkout:${entry.id}"
             val deleteKey = "shared:delete:${entry.id}"
@@ -417,7 +423,7 @@ fun SharedPluginsContent(
                 onClick = { onDetails(FeatureDetails(entry)) },
                 supportingContent = {
                     Column {
-                        Text(entry.description.ifBlank { "共享插件" })
+                        Text(entry.description.ifBlank { appText(R.string.label_shared_plugins) })
                         entry.path?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 },
@@ -428,12 +434,12 @@ fun SharedPluginsContent(
                     } else {
                         Box {
                             IconButton(onClick = { expanded = true }) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "${entry.title} 共享操作")
+                                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.format_sharing_actions_for, entry.title))
                             }
                             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                 entry.metadata["shareUrl"]?.takeIf(String::isNotBlank)?.let { url ->
                                     DropdownMenuItem(
-                                        text = { Text("打开分享") },
+                                        text = { Text(stringResource(R.string.label_open_share)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Launch, contentDescription = null) },
                                         onClick = {
                                             expanded = false
@@ -442,14 +448,14 @@ fun SharedPluginsContent(
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("共享设置") },
+                                    text = { Text(stringResource(R.string.label_sharing_settings)) },
                                     onClick = {
                                         expanded = false
                                         onDialog(HubDialog.SharedTargets(entry))
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("检出到本机") },
+                                    text = { Text(stringResource(R.string.label_check_out_locally)) },
                                     onClick = {
                                         expanded = false
                                         onExecute(
@@ -461,15 +467,15 @@ fun SharedPluginsContent(
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("删除共享插件") },
+                                    text = { Text(stringResource(R.string.label_delete_shared_plugin)) },
                                     leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                                     onClick = {
                                         expanded = false
                                         onConfirmation(
                                             ConfirmationRequest(
-                                                title = "删除 ${entry.title}",
-                                                message = "共享链接和已配置的共享目标将被永久移除",
-                                                confirmLabel = "删除",
+                                                title = appText(R.string.format_delete, entry.title),
+                                                message = appText(R.string.label_sharing_links_and_targets_will_be_permanently_removed),
+                                                confirmLabel = appText(R.string.label_delete),
                                                 onConfirm = {
                                                     onExecute(
                                                         FeatureAction.DeleteSharedPlugin(entry.id),
@@ -519,7 +525,7 @@ fun McpContent(
                 ListItem(
                     checked = showDeveloperActions,
                     onCheckedChange = { showDeveloperActions = it },
-                    supportingContent = { Text("允许手动读取资源和调用工具") },
+                    supportingContent = { Text(stringResource(R.string.label_allow_manual_resource_reads_and_tool_calls)) },
                     trailingContent = {
                         Switch(
                             checked = showDeveloperActions,
@@ -527,12 +533,12 @@ fun McpContent(
                         )
                     },
                 ) {
-                    Text("开发者操作")
+                    Text(stringResource(R.string.label_developer_actions))
                 }
             }
         }
         warnings(catalog.warnings)
-        if (servers.isEmpty()) item("mcp-empty") { EmptyState("尚未配置 MCP 服务器") }
+        if (servers.isEmpty()) item("mcp-empty") { EmptyState(appText(R.string.label_no_mcp_servers_configured)) }
         items(servers, key = FeatureEntry::id) { server ->
             val children = catalog.entries.filter { it.parentId == server.id }
             val expanded = server.id in expandedServers
@@ -578,7 +584,7 @@ private fun McpServerBlock(
             ListItem(
                 onClick = onToggle,
                 supportingContent = {
-                    Text("${mcpAuthStatusLabel(authStatus)} · $toolCount 个工具 · $resourceCount 个资源")
+                    Text(stringResource(R.string.format_tools_resources, mcpAuthStatusLabel(authStatus), toolCount, resourceCount))
                 },
                 leadingContent = { Icon(Icons.Rounded.Hub, contentDescription = null) },
                 trailingContent = {
@@ -596,14 +602,14 @@ private fun McpServerBlock(
                                     )
                                 },
                             ) {
-                                Text("登录")
+                                Text(stringResource(R.string.label_sign_in))
                             }
                         } else {
                             StatusBadge(mcpAuthStatusLabel(authStatus), authStatusTone(authStatus))
                         }
                         Icon(
                             if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = if (expanded) "收起 ${server.title}" else "展开 ${server.title}",
+                            contentDescription = if (expanded) appText(R.string.format_collapse_alt, server.title) else appText(R.string.format_expand, server.title),
                         )
                     }
                 },
@@ -616,11 +622,11 @@ private fun McpServerBlock(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = { onDetails(FeatureDetails(server)) }) { Text("服务器详情") }
+                    TextButton(onClick = { onDetails(FeatureDetails(server)) }) { Text(stringResource(R.string.label_server_details)) }
                 }
                 if (children.isEmpty()) {
                     Text(
-                        "服务器没有公开工具或资源",
+                        appText(R.string.label_no_tools_or_resources_exposed),
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -669,7 +675,7 @@ private fun McpChildRow(
             if (showDeveloperActions) when {
                 resourceKey in pendingActions -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                 entry.kind == FeatureKind.MCP_TOOL -> TextButton(onClick = { onDialog(HubDialog.McpTool(entry)) }) {
-                    Text("调用")
+                    Text(stringResource(R.string.label_call))
                 }
 
                 entry.kind == FeatureKind.MCP_RESOURCE -> TextButton(
@@ -686,7 +692,7 @@ private fun McpChildRow(
                         )
                     },
                 ) {
-                    Text("读取")
+                    Text(stringResource(R.string.label_read))
                 }
             }
         },

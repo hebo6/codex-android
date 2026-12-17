@@ -1,5 +1,8 @@
 package com.hebo.codex.data.local
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -28,7 +31,7 @@ class QuickPhraseStore(
     }
 
     override suspend fun add(content: String) {
-        require(content.isNotBlank()) { "快捷短语内容不能为空" }
+        require(content.isNotBlank()) { appText(R.string.label_enter_a_quick_phrase) }
         update { phrases ->
             phrases + StoredQuickPhrase(
                 id = UUID.randomUUID().toString(),
@@ -39,9 +42,9 @@ class QuickPhraseStore(
     }
 
     override suspend fun update(id: String, content: String) {
-        require(content.isNotBlank()) { "快捷短语内容不能为空" }
+        require(content.isNotBlank()) { appText(R.string.label_enter_a_quick_phrase) }
         update { phrases ->
-            require(phrases.any { it.id == id }) { "快捷短语不存在" }
+            require(phrases.any { it.id == id }) { appText(R.string.label_quick_phrase_not_found) }
             phrases.map { phrase ->
                 if (phrase.id == id) phrase.copy(content = content) else phrase
             }
@@ -50,18 +53,18 @@ class QuickPhraseStore(
 
     override suspend fun delete(id: String) {
         update { phrases ->
-            require(phrases.any { it.id == id }) { "快捷短语不存在" }
+            require(phrases.any { it.id == id }) { appText(R.string.label_quick_phrase_not_found) }
             phrases.filterNot { it.id == id }
         }
     }
 
     override suspend fun move(id: String, offset: Int) {
-        require(offset == -1 || offset == 1) { "快捷短语只能移动一个位置" }
+        require(offset == -1 || offset == 1) { appText(R.string.label_move_one_position_at_a_time) }
         update { phrases ->
             val currentIndex = phrases.indexOfFirst { it.id == id }
-            require(currentIndex >= 0) { "快捷短语不存在" }
+            require(currentIndex >= 0) { appText(R.string.label_quick_phrase_not_found) }
             val targetIndex = currentIndex + offset
-            require(targetIndex in phrases.indices) { "快捷短语无法继续移动" }
+            require(targetIndex in phrases.indices) { appText(R.string.label_cannot_move_further) }
             phrases.toMutableList().apply {
                 add(targetIndex, removeAt(currentIndex))
             }

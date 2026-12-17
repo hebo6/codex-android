@@ -1,5 +1,8 @@
 package com.hebo.codex.data.remote
 
+import com.hebo.codex.R
+import com.hebo.codex.appText
+
 import android.annotation.SuppressLint
 import com.hebo.codex.domain.HttpProxyAuthentication
 import com.hebo.codex.domain.ProxyConfiguration
@@ -53,11 +56,11 @@ internal data class WebSocketTarget(
         fun parse(endpoint: String): WebSocketTarget {
             val uri = URI(endpoint)
             val scheme = uri.scheme?.lowercase()
-            require(scheme == "ws" || scheme == "wss") { "WebSocket URL 必须使用 ws 或 wss 协议" }
+            require(scheme == "ws" || scheme == "wss") { appText(R.string.label_use_ws_or_wss_alt) }
             val secure = scheme == "wss"
             val port = if (uri.port >= 0) uri.port else if (secure) 443 else 80
             val defaultPort = if (secure) 443 else 80
-            val host = requireNotNull(uri.host) { "WebSocket URL 缺少主机名" }
+            val host = requireNotNull(uri.host) { appText(R.string.label_websocket_host_required) }
             val authorityHost = if (host.contains(':')) "[$host]" else host
             return WebSocketTarget(
                 host = host,
@@ -74,7 +77,7 @@ internal sealed class SshHostKeyVerificationException(
     val observed: SshHostKeyRecord,
 ) : IOException(message) {
     class Unknown(observed: SshHostKeyRecord) : SshHostKeyVerificationException(
-        "SSH 主机密钥尚未确认：${observed.sha256Fingerprint}",
+        appText(R.string.format_unverified_ssh_key, observed.sha256Fingerprint),
         observed,
     )
 
@@ -82,7 +85,7 @@ internal sealed class SshHostKeyVerificationException(
         val previous: SshHostKeyRecord,
         observed: SshHostKeyRecord,
     ) : SshHostKeyVerificationException(
-        "SSH 主机密钥已变化，原指纹 ${previous.sha256Fingerprint}，新指纹 ${observed.sha256Fingerprint}",
+        appText(R.string.format_ssh_host_key_changed_from_to, previous.sha256Fingerprint, observed.sha256Fingerprint),
         observed,
     )
 }
@@ -172,11 +175,11 @@ internal class ProxyTunnelFactory(
         val jsch = JSch()
         when (configuration.authentication) {
             SshAuthentication.PRIVATE_KEY -> {
-                val uri = requireNotNull(configuration.privateKeyUri) { "SSH 私钥未配置" }
+                val uri = requireNotNull(configuration.privateKeyUri) { appText(R.string.label_ssh_key_missing) }
                 val key = readPrivateKey(uri)
                 val passphrase = credential?.toByteArray(StandardCharsets.UTF_8)
                 try {
-                    require(key.size <= MAX_PRIVATE_KEY_BYTES) { "SSH 私钥不能超过 1 MiB" }
+                    require(key.size <= MAX_PRIVATE_KEY_BYTES) { appText(R.string.label_ssh_key_exceeds_1_mib) }
                     jsch.addIdentity(
                         uri,
                         key,
@@ -204,7 +207,7 @@ internal class ProxyTunnelFactory(
             },
         )
         val sshPassword = if (configuration.authentication == SshAuthentication.PASSWORD) {
-            requireNotNull(credential) { "SSH 密码未配置" }.toByteArray(StandardCharsets.UTF_8)
+            requireNotNull(credential) { appText(R.string.label_ssh_password_missing) }.toByteArray(StandardCharsets.UTF_8)
                 .also(session::setPassword)
         } else {
             null
@@ -223,7 +226,7 @@ internal class ProxyTunnelFactory(
                     throw SshHostKeyVerificationException.Changed(expectedHostKey, observed)
                 }
             }
-            throw IOException("SSH 连接失败：${error.message ?: error.javaClass.simpleName}", error)
+            throw IOException(appText(R.string.format_ssh_connection_failed, error.message ?: error.javaClass.simpleName), error)
         } finally {
             sshPassword?.fill(0)
         }
@@ -247,7 +250,7 @@ internal class ProxyTunnelFactory(
         } catch (error: Throwable) {
             channel?.disconnect()
             session.disconnect()
-            throw IOException("SSH 隧道建立失败：${error.message ?: error.javaClass.simpleName}", error)
+            throw IOException(appText(R.string.format_ssh_tunnel_failed, error.message ?: error.javaClass.simpleName), error)
         }
     }
 }
@@ -286,7 +289,7 @@ internal class ProxyTunnelSocketFactory(
     ): Socket = unsupported()
 
     private fun unsupported(): Nothing =
-        throw UnsupportedOperationException("代理隧道只支持无参数 Socket 创建方式")
+        throw UnsupportedOperationException(appText(R.string.label_proxy_tunnel_requires_a_no_argument_socket))
 }
 
 internal fun performHttpConnectHandshake(
@@ -307,13 +310,13 @@ internal fun performHttpConnectHandshake(
             HttpProxyAuthentication.NONE -> Unit
             HttpProxyAuthentication.BASIC -> {
                 val username = requireNotNull(configuration.username)
-                val secret = requireNotNull(credential) { "HTTP 代理密码未配置" }
+                val secret = requireNotNull(credential) { appText(R.string.label_http_proxy_password_missing) }
                 val encoded = Base64.getEncoder().encodeToString("$username:$secret".toByteArray())
                 append("Proxy-Authorization: Basic ").append(encoded).append("\r\n")
             }
 
             HttpProxyAuthentication.BEARER -> append("Proxy-Authorization: Bearer ")
-                .append(requireNotNull(credential) { "HTTP 代理令牌未配置" })
+                .append(requireNotNull(credential) { appText(R.string.label_http_proxy_token_missing) })
                 .append("\r\n")
         }
         append("\r\n")
@@ -324,9 +327,9 @@ internal fun performHttpConnectHandshake(
     val response = readHttpHeaders(input)
     val statusLine = response.lineSequence().firstOrNull().orEmpty()
     val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull()
-        ?: throw IOException("HTTP 代理返回了无效响应")
+        ?: throw IOException(appText(R.string.label_invalid_proxy_response))
     if (statusCode !in 200..299) {
-        throw ConnectionException("HTTP 代理拒绝 CONNECT：HTTP $statusCode", rejected = true)
+        throw ConnectionException(appText(R.string.format_proxy_rejected_connect_http, statusCode), rejected = true)
     }
 }
 
@@ -344,25 +347,25 @@ internal fun performSocks5Handshake(
     }
     output.write(byteArrayOf(SOCKS_VERSION, 1, authMethod))
     output.flush()
-    requireByte(input, SOCKS_VERSION, "SOCKS5 版本无效")
+    requireByte(input, SOCKS_VERSION, appText(R.string.label_invalid_socks5_version))
     val selectedMethod = readByte(input)
     if (selectedMethod != (authMethod.toInt() and 0xff)) {
-        throw ConnectionException("SOCKS5 代理不接受所选认证方式", rejected = true)
+        throw ConnectionException(appText(R.string.label_socks5_authentication_method_rejected), rejected = true)
     }
 
     if (configuration.authentication == Socks5Authentication.USERNAME_PASSWORD) {
         val username = requireNotNull(configuration.username).toByteArray(StandardCharsets.UTF_8)
-        val password = requireNotNull(credential) { "SOCKS5 密码未配置" }.toByteArray(StandardCharsets.UTF_8)
+        val password = requireNotNull(credential) { appText(R.string.label_socks5_password_missing) }.toByteArray(StandardCharsets.UTF_8)
         try {
-            require(username.size in 1..255 && password.size in 1..255) { "SOCKS5 用户名或密码过长" }
+            require(username.size in 1..255 && password.size in 1..255) { appText(R.string.label_socks5_credentials_too_long) }
             output.write(1)
             output.write(username.size)
             output.write(username)
             output.write(password.size)
             output.write(password)
             output.flush()
-            requireByte(input, 1, "SOCKS5 认证响应版本无效")
-            if (readByte(input) != 0) throw ConnectionException("SOCKS5 用户名或密码错误", rejected = true)
+            requireByte(input, 1, appText(R.string.label_invalid_socks5_authentication_version))
+            if (readByte(input) != 0) throw ConnectionException(appText(R.string.label_invalid_socks5_credentials), rejected = true)
         } finally {
             password.fill(0)
         }
@@ -375,7 +378,7 @@ internal fun performSocks5Handshake(
     output.write(targetPort and 0xff)
     output.flush()
 
-    requireByte(input, SOCKS_VERSION, "SOCKS5 连接响应版本无效")
+    requireByte(input, SOCKS_VERSION, appText(R.string.label_invalid_socks5_response_version))
     val reply = readByte(input)
     readByte(input)
     val addressType = readByte(input)
@@ -411,7 +414,7 @@ private fun wrapTls(
     sslSocket.startHandshake()
     if (!allowInvalidCertificate && !HttpsURLConnection.getDefaultHostnameVerifier().verify(host, sslSocket.session)) {
         sslSocket.close()
-        throw IOException("TLS 证书与主机名不匹配：$host")
+        throw IOException(appText(R.string.format_certificate_mismatch, host))
     }
     return sslSocket
 }
@@ -433,7 +436,7 @@ internal fun readHttpHeaders(input: InputStream): String {
     var matched = 0
     while (bytes.size < MAX_HTTP_HEADER_BYTES) {
         val value = input.read()
-        if (value < 0) throw IOException("HTTP 代理在响应完成前关闭连接")
+        if (value < 0) throw IOException(appText(R.string.label_proxy_closed_connection_early))
         bytes += value.toByte()
         matched = when {
             matched == 0 && value == '\r'.code -> 1
@@ -445,19 +448,19 @@ internal fun readHttpHeaders(input: InputStream): String {
         }
         if (matched == 4) return bytes.toByteArray().toString(StandardCharsets.ISO_8859_1)
     }
-    throw IOException("HTTP 代理响应头超过限制")
+    throw IOException(appText(R.string.label_proxy_headers_too_large))
 }
 
 private fun socksTargetAddress(host: String, resolution: Socks5DnsResolution): ByteArray {
     val address = parseNumericAddress(host) ?: if (resolution == Socks5DnsResolution.LOCAL) {
-        InetAddress.getAllByName(host).firstOrNull() ?: throw IOException("无法解析目标主机：$host")
+        InetAddress.getAllByName(host).firstOrNull() ?: throw IOException(appText(R.string.format_cannot_resolve_host, host))
     } else {
         null
     }
     if (address is Inet4Address) return byteArrayOf(SOCKS_IPV4) + address.address
     if (address is Inet6Address) return byteArrayOf(SOCKS_IPV6) + address.address
     val domain = host.toByteArray(StandardCharsets.UTF_8)
-    require(domain.size in 1..255) { "SOCKS5 目标域名过长" }
+    require(domain.size in 1..255) { appText(R.string.label_socks5_domain_too_long) }
     return byteArrayOf(SOCKS_DOMAIN, domain.size.toByte()) + domain
 }
 
@@ -476,20 +479,20 @@ private fun consumeSocksAddress(input: InputStream, addressType: Int) {
         SOCKS_IPV4.toInt() -> readFully(input, 4)
         SOCKS_IPV6.toInt() -> readFully(input, 16)
         SOCKS_DOMAIN.toInt() -> readFully(input, readByte(input))
-        else -> throw IOException("SOCKS5 响应包含未知地址类型：$addressType")
+        else -> throw IOException(appText(R.string.format_unknown_socks5_address_type, addressType))
     }
 }
 
 private fun socksReplyMessage(reply: Int): String = when (reply) {
-    1 -> "SOCKS5 代理报告常规故障"
-    2 -> "SOCKS5 代理规则不允许连接"
-    3 -> "SOCKS5 代理报告网络不可达"
-    4 -> "SOCKS5 代理报告目标主机不可达"
-    5 -> "SOCKS5 代理报告连接被拒绝"
-    6 -> "SOCKS5 代理报告 TTL 过期"
-    7 -> "SOCKS5 代理不支持 CONNECT"
-    8 -> "SOCKS5 代理不支持目标地址类型"
-    else -> "SOCKS5 代理连接失败：$reply"
+    1 -> appText(R.string.label_socks5_failure)
+    2 -> appText(R.string.label_socks5_policy_denied_connection)
+    3 -> appText(R.string.label_socks5_network_unreachable)
+    4 -> appText(R.string.label_socks5_host_unreachable)
+    5 -> appText(R.string.label_socks5_connection_refused)
+    6 -> appText(R.string.label_socks5_ttl_expired)
+    7 -> appText(R.string.label_socks5_connect_unsupported)
+    8 -> appText(R.string.label_socks5_address_type_unsupported)
+    else -> appText(R.string.format_socks5_connection_failed, reply)
 }
 
 private fun requireByte(input: InputStream, expected: Byte, message: String) {
@@ -501,14 +504,14 @@ private fun requireByte(input: InputStream, expected: Int, message: String) {
 }
 
 private fun readByte(input: InputStream): Int = input.read().also {
-    if (it < 0) throw IOException("代理在握手完成前关闭连接")
+    if (it < 0) throw IOException(appText(R.string.label_proxy_closed_during_handshake))
 }
 
 private fun readFully(input: InputStream, length: Int): ByteArray = ByteArray(length).also { bytes ->
     var offset = 0
     while (offset < length) {
         val count = input.read(bytes, offset, length - offset)
-        if (count < 0) throw IOException("代理在握手完成前关闭连接")
+        if (count < 0) throw IOException(appText(R.string.label_proxy_closed_during_handshake))
         offset += count
     }
 }

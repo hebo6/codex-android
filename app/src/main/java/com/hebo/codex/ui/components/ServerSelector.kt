@@ -2,6 +2,10 @@
 
 package com.hebo.codex.ui.components
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,13 +96,13 @@ fun ServerSelector(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = activeServer?.name ?: "请选择服务器",
+                        text = activeServer?.name ?: appText(R.string.label_select_a_server),
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = activeServer?.webSocketUrl ?: "打开列表选择服务器",
+                        text = activeServer?.webSocketUrl ?: appText(R.string.label_open_server_list),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -106,7 +110,7 @@ fun ServerSelector(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Icon(Icons.Rounded.ExpandMore, contentDescription = "切换服务器")
+                Icon(Icons.Rounded.ExpandMore, contentDescription = stringResource(R.string.label_switch_server))
             }
         }
         ExposedDropdownMenu(
@@ -141,7 +145,7 @@ fun ServerSelector(
                                 Spacer(Modifier.width(4.dp))
                                 Icon(
                                     Icons.Rounded.Check,
-                                    contentDescription = "当前服务器",
+                                    contentDescription = stringResource(R.string.label_current_server),
                                     modifier = Modifier.size(18.dp),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
@@ -154,7 +158,7 @@ fun ServerSelector(
                             onClick = { actionsServer = server },
                             modifier = Modifier.size(40.dp),
                         ) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "管理 ${server.name}")
+                            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.format_manage, server.name))
                             ServerActionsMenu(
                                 expanded = actionsServer?.id == server.id,
                                 status = status,
@@ -190,7 +194,7 @@ fun ServerSelector(
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("添加服务器") },
+                text = { Text(stringResource(R.string.label_add_server)) },
                 leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 onClick = {
                     expanded = false
@@ -203,18 +207,18 @@ fun ServerSelector(
     deletingServer?.let { server ->
         AlertDialog(
             onDismissRequest = { deletingServer = null },
-            title = { Text("删除服务器") },
-            text = { Text("确定删除 ${server.name} 吗？本机保存的连接信息和能力令牌将被移除") },
+            title = { Text(stringResource(R.string.label_delete_server)) },
+            text = { Text(stringResource(R.string.format_remove_the_saved_connection_and_capability_token_will, server.name)) },
             confirmButton = {
                 Button(
                     onClick = {
                         deletingServer = null
                         onDelete(server.id)
                     },
-                ) { Text("删除") }
+                ) { Text(stringResource(R.string.label_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deletingServer = null }) { Text("取消") }
+                TextButton(onClick = { deletingServer = null }) { Text(stringResource(R.string.label_cancel)) }
             },
         )
     }
@@ -236,10 +240,10 @@ private fun ServerActionsMenu(
         DropdownMenuItem(
             text = {
                 Column {
-                    Text("服务器设置")
+                    Text(stringResource(R.string.label_server_settings))
                     if (!settingsEnabled) {
                         Text(
-                            text = "连接后可用",
+                            text = appText(R.string.label_available_when_connected),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -250,18 +254,18 @@ private fun ServerActionsMenu(
             onClick = onOpenSettings,
         )
         DropdownMenuItem(
-            text = { Text("重新连接") },
+            text = { Text(stringResource(R.string.label_reconnect_alt)) },
             leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
             onClick = onReconnect,
         )
         DropdownMenuItem(
-            text = { Text("编辑连接") },
+            text = { Text(stringResource(R.string.label_edit_connection)) },
             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
             onClick = onEdit,
         )
         HorizontalDivider()
         DropdownMenuItem(
-            text = { Text("删除服务器", color = MaterialTheme.colorScheme.error) },
+            text = { Text(stringResource(R.string.label_delete_server), color = MaterialTheme.colorScheme.error) },
             leadingIcon = {
                 Icon(
                     Icons.Rounded.Delete,

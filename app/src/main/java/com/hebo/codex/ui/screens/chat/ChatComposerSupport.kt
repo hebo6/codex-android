@@ -1,5 +1,9 @@
 package com.hebo.codex.ui.screens.chat
 
+import com.hebo.codex.R
+import androidx.compose.ui.res.stringResource
+import com.hebo.codex.appText
+
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
@@ -56,14 +60,16 @@ internal data class ShellCommandTarget(
     val cwd: String,
 )
 
-internal enum class ComposerCommand(val label: String, val description: String) {
-    SHELL("/shell", "直接在服务端执行 Shell 命令"),
-    PHRASE("/phrase", "插入或管理快捷短语"),
-    GOAL("/goal", "创建或管理持续目标"),
-    REVIEW("/review", "审查代码修改"),
-    COMPACT("/compact", "压缩当前会话上下文"),
-    SETTINGS("/settings", "调整下一轮模型与权限"),
-    ATTACH("/attach", "添加图片、Skill 或提及"),
+internal enum class ComposerCommand(val label: String, private val descriptionRes: Int) {
+    SHELL("/shell", R.string.label_run_a_shell_command_directly_on_the_server),
+    PHRASE("/phrase", R.string.label_insert_or_manage_quick_phrases),
+    GOAL("/goal", R.string.label_create_or_manage_a_persistent_goal),
+    REVIEW("/review", R.string.label_review_code_changes),
+    COMPACT("/compact", R.string.label_compact_conversation_context),
+    SETTINGS("/settings", R.string.label_configure_model_and_permissions_for_the_next_turn),
+    ATTACH("/attach", R.string.label_add_an_image_skill_or_mention);
+
+    val description: String get() = appText(descriptionRes)
 }
 
 internal fun isShellCommandInput(message: String): Boolean = message.startsWith('!')
@@ -75,13 +81,13 @@ internal fun shellCommandFromInput(message: String): String? = message
     ?.takeIf(String::isNotEmpty)
 
 internal fun shellModeEntryBlockReason(message: String, attachmentCount: Int): String? = when {
-    message.isNotBlank() -> "Shell 模式只能从空输入开始"
-    attachmentCount > 0 -> "进入 Shell 模式前请先移除附件"
+    message.isNotBlank() -> appText(R.string.label_clear_the_composer_before_entering_shell_mode)
+    attachmentCount > 0 -> appText(R.string.label_remove_attachments_before_entering_shell_mode)
     else -> null
 }
 
 internal fun messageAfterExitingShellMode(message: String): String {
-    require(isShellCommandInput(message)) { "当前输入不是 Shell 模式" }
+    require(isShellCommandInput(message)) { appText(R.string.label_not_in_shell_mode) }
     return message.drop(1)
 }
 
@@ -92,8 +98,8 @@ internal fun shellCommandBlockReason(
 ): String? {
     if (!isShellCommandInput(message)) return null
     return when {
-        isRunning -> "当前任务结束后才能执行 Shell 命令"
-        attachmentCount > 0 -> "Shell 命令不能包含附件"
+        isRunning -> appText(R.string.label_wait_for_the_task_to_finish_before_running_a)
+        attachmentCount > 0 -> appText(R.string.label_shell_commands_cannot_include_attachments)
         else -> null
     }
 }
@@ -138,7 +144,7 @@ internal fun removeActiveComposerToken(text: String, token: ComposerToken): Stri
     }
 
 internal fun insertComposerTrigger(value: TextFieldValue, trigger: Char): TextFieldValue {
-    require(trigger == '$' || trigger == '@') { "不支持的输入触发符：$trigger" }
+    require(trigger == '$' || trigger == '@') { appText(R.string.format_unsupported_trigger, trigger) }
     val selectionStart = value.selection.min.coerceIn(0, value.text.length)
     val selectionEnd = value.selection.max.coerceIn(selectionStart, value.text.length)
     val before = value.text.substring(0, selectionStart)
@@ -288,7 +294,7 @@ internal fun DraftAttachmentChip(
                     .heightIn(min = 48.dp)
                     .then(
                         if (imageSource != null) {
-                            Modifier.clickable(onClickLabel = "预览图片", role = Role.Button) {
+                            Modifier.clickable(onClickLabel = appText(R.string.label_preview_image), role = Role.Button) {
                                 onPreviewImage(imageSource)
                             }
                         } else {
@@ -326,7 +332,7 @@ internal fun DraftAttachmentChip(
                 )
             }
             IconButton(onClick = onRemove, enabled = removeEnabled, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = "移除 ${attachment.input.composerLabel}")
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.format_remove, attachment.input.composerLabel))
             }
         }
     }
@@ -334,11 +340,11 @@ internal fun DraftAttachmentChip(
 
 internal suspend fun Uri.toImageDataUrl(context: Context): String = withContext(Dispatchers.IO) {
     val mimeType = requireNotNull(context.contentResolver.getType(this@toImageDataUrl)) {
-        "无法识别图片类型"
+        appText(R.string.label_unrecognized_image_type)
     }
-    require(mimeType.startsWith("image/")) { "选择的内容不是图片" }
+    require(mimeType.startsWith("image/")) { appText(R.string.label_the_selection_is_not_an_image) }
     val bytes = context.contentResolver.openInputStream(this@toImageDataUrl)?.use { it.readBytes() }
-        ?: error("无法读取图片")
+        ?: error(appText(R.string.label_cannot_read_image))
     "data:$mimeType;base64,${Base64.encodeToString(bytes, Base64.NO_WRAP)}"
 }
 
@@ -348,13 +354,13 @@ private fun FeatureEntry.matchesComposerQuery(query: String): Boolean =
 private val UserInputPart.composerLabel: String
     get() = when (this) {
         is UserInputPart.Text -> text.take(24)
-        is UserInputPart.Image -> "设备图片"
-        is UserInputPart.UploadedImage -> "已上传图片"
-        is UserInputPart.LocalImage -> "服务端图片"
-        is UserInputPart.Audio -> "音频"
-        is UserInputPart.LocalAudio -> "服务端音频"
+        is UserInputPart.Image -> appText(R.string.label_on_device_image)
+        is UserInputPart.UploadedImage -> appText(R.string.label_uploaded_image)
+        is UserInputPart.LocalImage -> appText(R.string.label_server_image)
+        is UserInputPart.Audio -> appText(R.string.label_audio)
+        is UserInputPart.LocalAudio -> appText(R.string.label_server_audio)
         is UserInputPart.Skill -> "Skill · $name"
-        is UserInputPart.Mention -> "提及 · $name"
+        is UserInputPart.Mention -> appText(R.string.format_mention_alt, name)
     }
 
 private const val PALETTE_RESULT_LIMIT = 8
