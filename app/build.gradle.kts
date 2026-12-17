@@ -20,8 +20,8 @@ android {
         applicationId = "com.hebo.codex"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.6.261217"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -90,6 +90,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.framework)
     implementation(libs.material)
+    implementation("androidx.appcompat:appcompat:1.7.0")
     implementation(libs.markdown.renderer.code)
     implementation(libs.markdown.renderer.m3)
 

@@ -23,10 +23,10 @@ class ConversationNotificationController(private val context: Context) {
     init {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Codex 任务",
+            appText(R.string.label_codex_tasks),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "任务完成、需要输入或执行失败时通知"
+            description = appText(R.string.label_notifications_for_task_completion_input_requests_and_failures)
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
