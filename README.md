@@ -20,7 +20,7 @@ Codex Android 是一款非官方原生 Android 客户端。连接电脑上的 Co
 ## 项目状态
 
 - 最低支持 Android 8.0（API 26）
-- 在[本仓库的 Releases](https://github.com/ligb888/codex-android/releases) 查看已发布的 APK。若尚未发布，可按[构建](#构建)说明从源码生成 APK。
+- 在[本仓库的 Releases](https://github.com/hebo6/codex-android/releases) 查看已发布的 APK。若尚未发布，可按[构建](#构建)说明从源码生成 APK。
 - app-server WebSocket 传输本身仍是实验性接口，不建议用于生产环境
 
 ## 功能

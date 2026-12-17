@@ -20,7 +20,7 @@ Codex Android is an unofficial native Android client. Connect to Codex App Serve
 ## Project status
 
 - Requires Android 8.0 (API 26) or later.
-- Check [this fork’s releases](https://github.com/ligb888/codex-android/releases) for APKs. If no build is available, [build from source](#build).
+- Check [GitHub Releases](https://github.com/hebo6/codex-android/releases) for APKs. If no build is available, [build from source](#build).
 - The WebSocket transport is experimental. Avoid production use.
 
 ## Features
